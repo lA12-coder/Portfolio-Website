@@ -59,7 +59,7 @@ export default function HeroSection({ onViewWork, onContact }: HeroSectionProps)
           {/* Stats */}
           <div className="grid grid-cols-3 gap-8 pt-12 border-t border-white/10">
             <div>
-              <div className="text-3xl font-bold text-accent">2+</div>
+              <div className="text-3xl font-bold text-accent">3+</div>
               <p className="text-sm text-muted-foreground mt-2">Years of Experience</p>
             </div>
             <div>

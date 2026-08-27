@@ -10,7 +10,7 @@ import ContactSection from '@/components/ContactSection';
 const InteractiveFeaturesSection = lazy(() => import('@/components/InteractiveFeaturesSection'));
 const PortfolioSection = lazy(() => import('@/components/PortfolioSection'));
 
-type PortfolioPage = 'home' | 'about' | 'projects' | 'experience' | 'contact';
+type PortfolioPage = 'home' | 'about' | 'projects' | 'experience' | 'contact' | 'labs';
 
 const labFallback = (
   <div className="mx-6 h-80 max-w-4xl animate-pulse rounded-lg border border-white/10 bg-white/5 md:mx-12" />
@@ -18,9 +18,9 @@ const labFallback = (
 
 const footerNavItems = [
   { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
   { href: '/projects', label: 'Projects' },
   { href: '/experience', label: 'Experience' },
+  { href: '/labs', label: 'Interactive labs' },
   { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -81,13 +81,16 @@ export default function Home({ page = 'home' }: { page?: PortfolioPage }) {
     home: (
       <>
         <HeroSection onViewWork={handleViewWork} onContact={handleContact} />
-        <Suspense fallback={labFallback}>
-          <InteractiveFeaturesSection />
-        </Suspense>
+        <AboutSection variant="about" />
         <TestimonialsSection />
       </>
     ),
     about: <AboutSection variant="about" />,
+    labs: (
+      <Suspense fallback={labFallback}>
+        <InteractiveFeaturesSection />
+      </Suspense>
+    ),
     projects: (
       <Suspense fallback={labFallback}>
         <PortfolioSection />

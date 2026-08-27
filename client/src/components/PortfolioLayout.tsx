@@ -32,6 +32,7 @@ const sectionModes: Record<string, VisualMode> = {
   about: 'craft',
   projects: 'systems',
   experience: 'ai',
+  labs: 'ai',
   resume: 'ai',
   contact: 'contact',
 };
@@ -52,9 +53,9 @@ export default function PortfolioLayout({ children }: PortfolioLayoutProps) {
   });
   const navItems = [
     { href: '/', label: 'Home', id: 'home' },
-    { href: '/about', label: 'About', id: 'about' },
     { href: '/projects', label: 'Projects', id: 'projects' },
     { href: '/experience', label: 'Experience', id: 'experience' },
+    { href: '/labs', label: 'Interactive labs', id: 'labs' },
     { href: '/blog', label: 'Blog', id: 'blog' },
     { href: '/contact', label: 'Contact', id: 'contact' },
   ];
@@ -150,7 +151,7 @@ export default function PortfolioLayout({ children }: PortfolioLayoutProps) {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground lg:overflow-hidden">
       <a
-        href="/about"
+        href="/"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"
       >
         Skip to content

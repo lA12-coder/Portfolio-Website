@@ -27,7 +27,7 @@ function Router() {
   return (
     <Switch>
       <Route path={"/"}>{() => <Home page="home" />}</Route>
-      <Route path={"/about"}>{() => <Home page="about" />}</Route>
+      <Route path={"/labs"}>{() => <Home page="labs" />}</Route>
       <Route path={"/projects"}>{() => <Home page="projects" />}</Route>
       <Route path={"/experience"}>{() => <Home page="experience" />}</Route>
       <Route path={"/contact"}>{() => <Home page="contact" />}</Route>
@@ -45,7 +45,7 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider
-        defaultTheme="dark"
+        defaultTheme="light"
         switchable
       >
         <TooltipProvider>

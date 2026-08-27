@@ -7,7 +7,10 @@ export const RESUME_PDF_URL = "/documents/lidet-admassu-resume.pdf";
 // Generate Google login URL at runtime so redirect URI reflects the current origin.
 export const getLoginUrl = () => {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-  const redirectUri = apiUrl("/api/oauth/callback");
+  let redirectUri = apiUrl("/api/oauth/callback");
+  if (redirectUri.startsWith("/")) {
+    redirectUri = `${window.location.origin}${redirectUri}`;
+  }
   const state = btoa(redirectUri);
 
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");

@@ -234,7 +234,7 @@ export default function InteractiveFeaturesSection() {
   const [visitorId] = useState(() => createVisitorId());
 
   return (
-    <section id="lab" className="px-6 md:px-12 py-20 md:py-32 max-w-2xl">
+    <section id="labs" className="px-6 md:px-12 py-20 md:py-32 max-w-2xl">
       <div className="space-y-16">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground">
