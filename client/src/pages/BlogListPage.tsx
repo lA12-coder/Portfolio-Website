@@ -27,8 +27,8 @@ export default function BlogListPage() {
 
   return (
     <PortfolioLayout>
-      <main id="blog" className="px-6 md:px-12 py-20 md:py-32 max-w-5xl">
-        <a href="/" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+      <div id="blog" className="portfolio-section">
+        <a href="/#blog" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
           <ArrowLeft size={16} />
           Back to Home
         </a>
@@ -92,7 +92,7 @@ export default function BlogListPage() {
             Blog posts will appear here soon.
           </div>
         )}
-      </main>
+      </div>
     </PortfolioLayout>
   );
 }

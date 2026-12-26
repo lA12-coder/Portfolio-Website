@@ -23,13 +23,10 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (switchable) {
-      const stored = localStorage.getItem("theme");
+      // A new key so an earlier automatic dark choice does not override the light default.
+      const stored = localStorage.getItem("theme-preference");
       if (stored === "light" || stored === "dark") {
         return stored;
-      }
-
-      if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        return "dark";
       }
 
       return defaultTheme;
@@ -46,7 +43,7 @@ export function ThemeProvider({
     }
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      localStorage.setItem("theme-preference", theme);
     }
   }, [theme, switchable]);
 

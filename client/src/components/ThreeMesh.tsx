@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 export type WeatherMood = 'sunny' | 'rainy' | 'cloudy' | 'night';
@@ -115,6 +115,8 @@ function NetworkSphere({ weatherMood, visualMode, accentColor }: ThreeMeshProps)
   const colorScratchBRef = useRef(new THREE.Color());
   const lastMouseRef = useRef({ x: 0, y: 0, time: performance.now() });
   const network = useMemo(() => createNetworkData(), []);
+  // Sit right of the hero text on wide screens, centred on narrow ones.
+  const offsetX = useThree(({ viewport }) => (viewport.aspect > 1.2 ? viewport.width * 0.2 : 0));
 
   const pointGeometry = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
@@ -232,7 +234,7 @@ function NetworkSphere({ weatherMood, visualMode, accentColor }: ThreeMeshProps)
   });
 
   return (
-    <group ref={groupRef} position={[0.55, -0.04, 0]}>
+    <group ref={groupRef} position={[offsetX, -0.04, 0]}>
       <lineSegments geometry={lineGeometry}>
         <lineBasicMaterial vertexColors transparent opacity={0.58} blending={THREE.AdditiveBlending} depthWrite={false} />
       </lineSegments>

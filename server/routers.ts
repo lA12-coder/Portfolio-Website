@@ -1,10 +1,27 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { sdk } from "./_core/sdk";
+import {
+  adminCredentialsConfigured,
+  adminOpenId,
+  clearLoginFailures,
+  credentialsMatch,
+  loginAttemptAllowed,
+  recordLoginFailure,
+  syntheticAdminUser,
+} from "./adminAuth";
+import {
+  isAllowedAdminEmail,
+  neonAdminOpenId,
+  verifyNeonAuthToken,
+} from "./neonAuth";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import {
+  getUserByOpenId,
+  upsertUser,
   getProjects,
   getSkills,
   getExperiences,
@@ -55,7 +72,6 @@ import { notifyNewsletterSubscribers, notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { cached, invalidateCache } from "./_core/cache";
 import {
-  LIDET_PROFILE_CONTEXT,
   chunkText,
   generateChunkId,
   generateEmbedding,
@@ -176,7 +192,6 @@ const blogPostInputSchema = z.object({
 
 const maxResumePdfBytes = 8 * 1024 * 1024;
 const resumePdfUrl = "/api/resume/pdf";
-const fallbackResumePdfUrl = "/documents/lidet-admassu-resume.pdf";
 const publicCacheKeys = [
   "portfolio:projects",
   "portfolio:skills",
@@ -198,13 +213,7 @@ const resumePdfDataUrlSchema = z.string().refine(
 
 function resumeResponse(asset: Awaited<ReturnType<typeof getLatestResumeAsset>>) {
   if (!asset) {
-    return {
-      source: "fallback" as const,
-      fileName: "lidet-admassu-resume.pdf",
-      url: fallbackResumePdfUrl,
-      byteSize: null,
-      updatedAt: null,
-    };
+    return null;
   }
 
   return {
@@ -258,6 +267,133 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    login: publicProcedure
+      .input(z.object({
+        username: z.string().trim().min(1).max(80),
+        password: z.string().min(1).max(200),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!adminCredentialsConfigured()) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Admin login is not configured.",
+          });
+        }
+
+        const attemptKey = ctx.req.ip || ctx.req.socket.remoteAddress || "unknown";
+        if (!loginAttemptAllowed(attemptKey)) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Too many sign-in attempts. Try again later.",
+          });
+        }
+
+        if (!credentialsMatch(input.username, input.password)) {
+          recordLoginFailure(attemptKey);
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Invalid username or password.",
+          });
+        }
+
+        clearLoginFailures(attemptKey);
+
+        const signedInAt = new Date();
+        const openId = adminOpenId();
+        let user = syntheticAdminUser(signedInAt);
+
+        try {
+          await upsertUser({
+            openId,
+            name: input.username,
+            email: null,
+            loginMethod: "password",
+            role: "admin",
+            lastSignedIn: signedInAt,
+          });
+          const stored = await getUserByOpenId(openId);
+          if (stored) user = { ...stored, role: "admin", loginMethod: "password" };
+        } catch (error) {
+          console.warn("[Auth] Signed in with the local admin account because the database is unavailable", String(error));
+        }
+
+        const sessionToken = await sdk.createSessionToken(openId, {
+          name: user.name || input.username,
+          email: user.email,
+          expiresInMs: ONE_YEAR_MS,
+        });
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+
+        return user;
+      }),
+    neonLogin: publicProcedure
+      .input(z.object({
+        token: z.string().min(1),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const identity = await verifyNeonAuthToken(input.token);
+        if (!identity) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Google sign-in could not be verified.",
+          });
+        }
+
+        if (!isAllowedAdminEmail(identity.email)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "This Google account is not allowed to open the admin dashboard.",
+          });
+        }
+
+        const signedInAt = new Date();
+        const openId = neonAdminOpenId(identity.id);
+        let user = {
+          id: 0,
+          openId,
+          name: identity.name,
+          email: identity.email,
+          loginMethod: "google",
+          role: "admin" as const,
+          createdAt: signedInAt,
+          updatedAt: signedInAt,
+          lastSignedIn: signedInAt,
+        };
+
+        try {
+          await upsertUser({
+            openId,
+            name: identity.name,
+            email: identity.email,
+            loginMethod: "google",
+            role: "admin",
+            lastSignedIn: signedInAt,
+          });
+          const stored = await getUserByOpenId(openId);
+          if (stored) {
+            user = {
+              ...stored,
+              name: stored.name || identity.name,
+              email: stored.email || identity.email,
+              role: "admin",
+              loginMethod: "google",
+            };
+          }
+        } catch (error) {
+          console.warn("[Auth] Signed in with Neon Auth because the database is unavailable", String(error));
+        }
+
+        const sessionToken = await sdk.createSessionToken(openId, {
+          name: user.name || identity.name,
+          email: user.email,
+          expiresInMs: ONE_YEAR_MS,
+        });
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+
+        return user;
+      }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -374,58 +510,48 @@ export const appRouter = router({
         const chunks = await getRagKnowledgeBase();
         let retrievedChunks: Array<{ chunkId?: string; content: string; similarity?: number }> = [];
 
-        try {
-          const hasEmbeddings = chunks.some((chunk) => Boolean(chunk.embedding));
-          if (hasEmbeddings) {
-            const questionEmbedding = await generateEmbedding(input.question);
-            retrievedChunks = await searchKnowledgeBase(questionEmbedding, 5);
+        if (chunks.length > 0) {
+          try {
+            const hasEmbeddings = chunks.some((chunk) => Boolean(chunk.embedding));
+            if (hasEmbeddings) {
+              const questionEmbedding = await generateEmbedding(input.question);
+              retrievedChunks = await searchKnowledgeBase(questionEmbedding, 5);
+            }
+          } catch (error) {
+            console.warn("[RAG] Vector search unavailable, using text fallback:", error);
           }
-        } catch (error) {
-          console.warn("[RAG] Vector search unavailable, using text fallback:", error);
-        }
 
-        if (retrievedChunks.length === 0) {
-          const sourceChunks = chunks.length > 0
-            ? chunks
-            : chunkText(LIDET_PROFILE_CONTEXT, 700).map((content, index) => ({
-              chunkId: `profile_fallback_${index}`,
-              content,
-            }));
-
-          retrievedChunks = searchTextChunks(input.question, sourceChunks, 5);
-        }
-
-        if (retrievedChunks.length === 0) {
-          retrievedChunks = chunkText(LIDET_PROFILE_CONTEXT, 700).slice(0, 5).map((content, index) => ({
-            chunkId: `profile_fallback_${index}`,
-            content,
-          }));
+          if (retrievedChunks.length === 0) {
+            retrievedChunks = searchTextChunks(input.question, chunks, 5);
+          }
         }
 
         const context = retrievedChunks.map((chunk) => chunk.content).join("\n\n---\n\n");
         let answer = fallbackRagAnswer(input.question, context);
 
-        try {
-          const response = await invokeLLM({
-            messages: [
-              {
-                role: "system",
-                content: "You are Lidet Admassu's portfolio assistant. Answer using only the provided context. Be concise, warm, accurate, and transparent if the context does not contain an answer.",
-              },
-              {
-                role: "user",
-                content: `Context about Lidet:\n${context}\n\nVisitor question: ${input.question}`,
-              },
-            ],
-            max_tokens: 500,
-          });
+        if (context.trim()) {
+          try {
+            const response = await invokeLLM({
+              messages: [
+                {
+                  role: "system",
+                  content: "You are Lidet Admassu's portfolio assistant. Answer using only the provided context. Be concise, warm, accurate, and transparent if the context does not contain an answer.",
+                },
+                {
+                  role: "user",
+                  content: `Context about Lidet:\n${context}\n\nVisitor question: ${input.question}`,
+                },
+              ],
+              max_tokens: 500,
+            });
 
-          const content = response.choices[0]?.message.content;
-          if (typeof content === "string" && content.trim()) {
-            answer = content.trim();
+            const content = response.choices[0]?.message.content;
+            if (typeof content === "string" && content.trim()) {
+              answer = content.trim();
+            }
+          } catch (error) {
+            console.warn("[RAG] LLM unavailable, using fallback answer:", error);
           }
-        } catch (error) {
-          console.warn("[RAG] LLM unavailable, using fallback answer:", error);
         }
 
         try {
@@ -455,8 +581,11 @@ export const appRouter = router({
         visitorId: z.string().min(1),
       }))
       .mutation(async ({ input }) => {
-        let result = analyzeJobDescription(input.jobDescription);
+        const chunks = await getRagKnowledgeBase();
+        const profile = chunks.map((chunk) => chunk.content).join("\n\n");
+        let result = analyzeJobDescription(input.jobDescription, profile);
 
+        if (profile.trim()) {
         try {
           const response = await invokeLLM({
             messages: [
@@ -466,7 +595,7 @@ export const appRouter = router({
               },
               {
                 role: "user",
-                content: `Candidate profile:\n${LIDET_PROFILE_CONTEXT}\n\nJob description:\n${input.jobDescription}`,
+                content: `Candidate profile:\n${profile}\n\nJob description:\n${input.jobDescription}`,
               },
             ],
             response_format: {
@@ -502,13 +631,18 @@ export const appRouter = router({
         } catch (error) {
           console.warn("[ResumeAnalyzer] LLM unavailable, using deterministic analysis:", error);
         }
+        }
 
-        await createResumeAnalyzerLog({
-          visitorId: input.visitorId,
-          jobDescription: input.jobDescription,
-          matchScore: result.matchScore,
-          analysis: JSON.stringify(result),
-        });
+        try {
+          await createResumeAnalyzerLog({
+            visitorId: input.visitorId,
+            jobDescription: input.jobDescription,
+            matchScore: result.matchScore,
+            analysis: JSON.stringify(result),
+          });
+        } catch (error) {
+          console.warn("[ResumeAnalyzer] Failed to log analysis:", error);
+        }
 
         return result;
       }),

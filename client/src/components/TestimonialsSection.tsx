@@ -5,25 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Star } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
-
-const fallbackTestimonials = [
-  {
-    id: 1,
-    author: 'Natnael Tadesse',
-    title: 'CEO',
-    company: 'Phoenixopia Solution.',
-    content: 'Working with Lidet was an absolute pleasure. He delivered his tasks ahead of schedule and exceeded all our expectations. The attention to detail, understanding of software architecture, and commitment to quality were evident in every aspect of the project. I highly recommend Lidet to anyone looking for a talented and reliable web developer.',
-    rating: 5,
-  },
-  {
-    id: 2,
-    author: 'Hiwot Ayele',
-    title: 'Founder',
-    company: 'Elegance Beauty house',
-    content: 'The website that Lidet created for me is absolutely stunning. The design is modern and professional, and the functionality is top-notch. I would highly recommend Lidet to anyone looking for a talented and skilled web developer.',
-    rating: 5,
-  },
-];
+import SectionHeading from '@/components/SectionHeading';
 
 export default function TestimonialsSection() {
   const [formData, setFormData] = useState({
@@ -35,18 +17,16 @@ export default function TestimonialsSection() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: approvedTestimonials } = trpc.portfolio.getTestimonials.useQuery();
+  const { data: approvedTestimonials, isLoading } = trpc.portfolio.getTestimonials.useQuery();
   const feedbackMutation = trpc.feedback.submit.useMutation();
-  const testimonials = approvedTestimonials && approvedTestimonials.length > 0
-    ? approvedTestimonials.map((testimonial) => ({
-      id: testimonial.id,
-      author: testimonial.authorName,
-      title: testimonial.authorTitle,
-      company: testimonial.authorCompany,
-      content: testimonial.content,
-      rating: testimonial.rating ?? 5,
-    }))
-    : fallbackTestimonials;
+  const testimonials = (approvedTestimonials ?? []).map((testimonial) => ({
+    id: testimonial.id,
+    author: testimonial.authorName,
+    title: testimonial.authorTitle,
+    company: testimonial.authorCompany,
+    content: testimonial.content,
+    rating: testimonial.rating ?? 5,
+  }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,19 +50,26 @@ export default function TestimonialsSection() {
   };
 
   return (
-    <section id="feedback" className="px-6 md:px-12 py-20 md:py-32 max-w-2xl">
+    <section id="feedback" className="portfolio-section">
       <div className="space-y-16">
         {/* Section Header */}
-        <div>
-          <h2 className="text-4xl font-bold tracking-tight mb-4">Client Feedback</h2>
-          <div className="w-12 h-1 bg-gradient-to-r from-accent to-transparent rounded-full" />
-          <p className="text-muted-foreground mt-4">
-            Don't just take my word for it. Here's what my clients have to say.
-          </p>
-        </div>
+        <SectionHeading title="Client" muted="feedback.">
+          Don't just take my word for it. Here's what my clients have to say.
+        </SectionHeading>
 
         {/* Testimonials */}
-        <div className="space-y-6">
+        {isLoading ? (
+          <div className="grid gap-6 md:grid-cols-2">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-48 animate-pulse rounded-lg border border-white/10 bg-white/5" />
+            ))}
+          </div>
+        ) : testimonials.length === 0 ? (
+          <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground">
+            No client feedback published yet.
+          </div>
+        ) : (
+        <div className="grid gap-6 md:grid-cols-2">
           {testimonials.map((testimonial) => (
             <div
               key={testimonial.id}
@@ -114,9 +101,10 @@ export default function TestimonialsSection() {
             </div>
           ))}
         </div>
+        )}
 
         {/* Feedback Form */}
-        <div className="space-y-8 pt-8 border-t border-white/10">
+        <div className="grid gap-8 border-t border-white/10 pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
           <div>
             <h3 className="text-2xl font-bold tracking-tight mb-2">Leave Your Feedback</h3>
             <p className="text-muted-foreground">

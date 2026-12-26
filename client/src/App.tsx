@@ -2,7 +2,7 @@ import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Redirect, Route, Switch } from "wouter";
 import { GlobalApiLoader, SplashScreen } from "./components/AppLoaders";
 import ErrorBoundary from "./components/ErrorBoundary";
 import FloatingChatWidget from "./components/FloatingChatWidget";
@@ -26,11 +26,13 @@ function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"}>{() => <Home page="home" />}</Route>
-      <Route path={"/labs"}>{() => <Home page="labs" />}</Route>
-      <Route path={"/projects"}>{() => <Home page="projects" />}</Route>
-      <Route path={"/experience"}>{() => <Home page="experience" />}</Route>
-      <Route path={"/contact"}>{() => <Home page="contact" />}</Route>
+      <Route path={"/"} component={Home} />
+      {/* These used to be separate pages; keep old links working. */}
+      {["labs", "projects", "experience", "contact"].map((section) => (
+        <Route key={section} path={`/${section}`}>
+          <Redirect to={`/#${section}`} replace />
+        </Route>
+      ))}
       <Route path={"/blog"} component={BlogListPage} />
       <Route path={"/blog/:slug"} component={BlogPostPage} />
       <Route path={"/admin"} component={AdminDashboard} />

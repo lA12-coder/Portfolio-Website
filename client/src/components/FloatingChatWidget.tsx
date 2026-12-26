@@ -74,7 +74,7 @@ export default function FloatingChatWidget() {
     : messages;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-4">
+    <div className="fixed bottom-24 right-5 lg:bottom-5 z-50 flex flex-col items-end gap-4">
       {isOpen && (
         <div className="w-[calc(100vw-2.5rem)] max-w-[24rem] overflow-hidden rounded-lg border border-white/10 bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-xl">
           <div className="flex items-start justify-between gap-4 border-b border-white/10 bg-white/5 p-4">

@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/_core/hooks/useAuth';
+import { trpc } from '@/lib/trpc';
+import { getNeonAuthAccessToken, neonAuthClient, neonAuthConfigured } from '@/lib/neonAuth';
 import { useLocation } from 'wouter';
 import { Database, FileText, LayoutDashboard, Loader2, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getLoginUrl } from '@/const';
 import ContactSubmissionsTab from '@/components/admin/ContactSubmissionsTab';
 import TestimonialsTab from '@/components/admin/TestimonialsTab';
 import ChatLogsTab from '@/components/admin/ChatLogsTab';
@@ -14,9 +17,57 @@ import BlogManagementTab from '@/components/admin/BlogManagementTab';
 import ThemeToggle from '@/components/ThemeToggle';
 
 export default function AdminDashboard() {
-  const { user, loading, isAuthenticated, logout } = useAuth();
+  const { user, loading, isAuthenticated, logout, refresh } = useAuth();
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState('submissions');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [googlePending, setGooglePending] = useState(false);
+  const loginMutation = trpc.auth.login.useMutation({
+    onSuccess: async () => {
+      setPassword('');
+      setLoginError('');
+      await refresh();
+    },
+    onError: (error) => {
+      setLoginError(error.message || 'Invalid username or password.');
+    },
+  });
+  const neonLoginMutation = trpc.auth.neonLogin.useMutation({
+    onSuccess: async () => {
+      setLoginError('');
+      await refresh();
+    },
+    onError: async (error) => {
+      setLoginError(error.message || 'Google sign-in failed.');
+      await neonAuthClient?.signOut();
+    },
+  });
+
+  useEffect(() => {
+    if (loading || isAuthenticated || !neonAuthClient) return;
+
+    let cancelled = false;
+
+    const completeGoogleSignIn = async () => {
+      const token = await getNeonAuthAccessToken();
+      if (!token || cancelled) return;
+
+      setGooglePending(true);
+      try {
+        await neonLoginMutation.mutateAsync({ token });
+      } finally {
+        if (!cancelled) setGooglePending(false);
+      }
+    };
+
+    void completeGoogleSignIn();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, loading, neonLoginMutation]);
 
   if (loading) {
     return (
@@ -32,32 +83,105 @@ export default function AdminDashboard() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center space-y-6 max-w-md">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Admin Sign In</h1>
+        <form
+          className="w-full max-w-md space-y-6 rounded-2xl border border-foreground/10 bg-background/80 p-6 shadow-xl shadow-black/5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setLoginError('');
+            loginMutation.mutate({ username, password });
+          }}
+        >
+          <div className="space-y-2 text-center">
+            <h1 className="text-3xl font-bold text-foreground">Admin Sign In</h1>
             <p className="text-muted-foreground">
-              Sign in with the Google account listed in OWNER_EMAIL to access the admin dashboard.
+              Sign in with the admin username and password, or continue with Google.
             </p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-username">Username</Label>
+              <Input
+                id="admin-username"
+                name="username"
+                autoComplete="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password</Label>
+              <Input
+                id="admin-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </div>
+            {loginError && (
+              <p className="text-sm text-destructive" role="alert">
+                {loginError}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Button
-              onClick={() => {
-                window.location.href = getLoginUrl();
-              }}
-              className="bg-accent hover:bg-accent/90 text-accent-foreground"
+              type="submit"
+              disabled={loginMutation.isPending}
+              className="bg-accent hover:bg-accent/90 text-accent-foreground sm:flex-1"
             >
-              <LogIn size={18} className="mr-2" />
-              Sign in with Google
+              {loginMutation.isPending ? (
+                <Loader2 size={18} className="mr-2 animate-spin" />
+              ) : (
+                <LogIn size={18} className="mr-2" />
+              )}
+              Sign in
             </Button>
             <Button
+              type="button"
               onClick={() => navigate('/')}
               variant="outline"
-              className="border-white/20"
+              className="border-white/20 sm:flex-1"
             >
               Return to Home
             </Button>
           </div>
-        </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full border-white/20"
+            disabled={!neonAuthConfigured() || googlePending || neonLoginMutation.isPending}
+            onClick={async () => {
+              if (!neonAuthClient) {
+                setLoginError('Neon Auth is not configured.');
+                return;
+              }
+              setLoginError('');
+              setGooglePending(true);
+              try {
+                const result = await neonAuthClient.signIn.social({
+                  provider: 'google',
+                  callbackURL: `${window.location.origin}/admin`,
+                });
+                if (result.error) {
+                  setGooglePending(false);
+                  setLoginError(result.error.message || 'Google sign-in failed.');
+                }
+              } catch (error) {
+                setGooglePending(false);
+                setLoginError(error instanceof Error ? error.message : 'Google sign-in failed.');
+              }
+            }}
+          >
+            {googlePending || neonLoginMutation.isPending ? (
+              <Loader2 size={18} className="mr-2 animate-spin" />
+            ) : null}
+            Continue with Google
+          </Button>
+        </form>
       </div>
     );
   }
@@ -84,6 +208,7 @@ export default function AdminDashboard() {
   }
 
   const handleLogout = async () => {
+    await neonAuthClient?.signOut();
     await logout();
     navigate('/');
   };

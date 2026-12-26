@@ -1,118 +1,112 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, MapPin, Sparkles } from 'lucide-react';
+import { ArrowDown, Github, Linkedin, Mail, MapPin, Send, Sparkles } from 'lucide-react';
 
-interface HeroSectionProps {
-  onViewWork?: () => void;
-  onContact?: () => void;
-}
+const socialLinks = [
+  { label: 'GitHub', href: 'https://github.com/lA12-coder', icon: <Github size={18} /> },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/lidtech/', icon: <Linkedin size={18} /> },
+  { label: 'Telegram', href: 'https://t.me/LA1623', icon: <Send size={18} /> },
+  { label: 'LeetCode', href: 'https://leetcode.com/LILAD1/', icon: <span className="text-xs font-bold">LC</span> },
+  { label: 'Email', href: 'mailto:lidetadmassu217@outlook.com', icon: <Mail size={18} /> },
+];
 
-export default function HeroSection({ onViewWork, onContact }: HeroSectionProps) {
+const stats = [
+  { value: '4+', label: 'Years of experience' },
+  { value: '6+', label: 'Projects completed' },
+  { value: '100%', label: 'Client satisfaction' },
+];
+
+export default function HeroSection() {
   return (
-    <section className="relative isolate flex min-h-[calc(100svh-5rem)] flex-col justify-center overflow-hidden px-6 py-20 md:min-h-screen md:px-12 md:py-0">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background/45 via-background/72 to-background lg:hidden" />
-      {/* Mobile Header */}
-      <div className="relative z-10 mb-12 lg:hidden">
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
-          <span className="text-gradient">Lidet Admassu</span>
-        </h1>
-        <p className="text-lg text-muted-foreground font-light mb-6">
-          Software Engineer & AI Specialist
-        </p>
-      </div>
+    <section id="home" className="portfolio-section flex min-h-svh flex-col justify-center">
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div>
+          <p className="text-4xl font-bold tracking-tight text-foreground md:text-5xl">Lidet Admassu</p>
+          <p className="mt-2 text-xl font-medium text-foreground md:text-2xl">Software Engineer & Penetration Tester</p>
 
-      {/* Hero Content */}
-      <div className="relative z-10 grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]">
-        <div className="max-w-2xl space-y-8">
-          <div className="space-y-6">
-            <h2 className="text-5xl md:text-6xl font-bold tracking-tight leading-tight">
-              Crafting Digital <br />
-              <span className="text-gradient">Experiences</span>
-            </h2>
+          {/* This headline is longer than a short name, so the type stays a step smaller. */}
+          <h1 className="mt-8 max-w-3xl text-[clamp(1.9rem,4.5vw,4.25rem)] font-bold leading-[1.05] tracking-tighter">
+            <span className="block whitespace-nowrap">Turning What If?</span>
+            {/* Padding keeps the clipped gradient from cutting off the glyph edges. */}
+            <span className="text-gradient block whitespace-nowrap pb-[0.1em]">Into It's Live!</span>
+          </h1>
 
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
-              I'm a software engineer passionate about building elegant,
-              high-performance and highly secure web applications and ERP systems. 
-              I am Specializing in full-stack development, 
-              AI integration, and creating intuitive user experiences that solve real problems.
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/75">
+             I build systems. I break assumptions. I make software more secure.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href="#projects"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 font-semibold text-background smooth-transition hover:bg-foreground/85"
+            >
+              See my work
+              <ArrowDown size={18} />
+            </a>
+            <a
+              href="#contact"
+              className="inline-flex items-center rounded-full border border-foreground/15 bg-background/60 px-6 py-3 font-semibold smooth-transition hover:bg-foreground/10"
+            >
+              Contact me
+            </a>
+          </div>
+
+          <ul className="mt-6 flex gap-2">
+            {socialLinks.map(({ label, href, icon }) => (
+              <li key={label}>
+                <a
+                  href={href}
+                  target={href.startsWith('http') ? '_blank' : undefined}
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/15 bg-background/60 text-foreground/70 smooth-transition hover:bg-foreground/10 hover:text-foreground"
+                >
+                  {icon}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="portrait-enter w-full max-w-sm lg:max-w-none">
+          <div className="portrait-frame">
+            <span className="portrait-corner left-2 top-2 border-l-2 border-t-2 rounded-tl-md" aria-hidden="true" />
+            <span className="portrait-corner right-2 top-2 border-r-2 border-t-2 rounded-tr-md" aria-hidden="true" />
+            <span className="portrait-corner bottom-2 left-2 border-b-2 border-l-2 rounded-bl-md" aria-hidden="true" />
+            <span className="portrait-corner bottom-2 right-2 border-b-2 border-r-2 rounded-br-md" aria-hidden="true" />
+            <picture className="portrait-frame-photo">
+              <source srcSet="/images/lidet-admassu-profile.webp" type="image/webp" />
+              <img
+                src="/images/lidet-admassu-profile.png"
+                alt="Professional portrait of Lidet Admassu"
+                width={768}
+                height={1024}
+                className="aspect-[3/4] w-full object-cover object-top"
+                loading="eager"
+                fetchPriority="high"
+              />
+            </picture>
+          </div>
+          <div className="mt-4 space-y-1.5 text-sm text-foreground/75">
+            <p className="flex items-center gap-2">
+              <MapPin size={15} className="text-accent" />
+              Addis Ababa, Ethiopia
+            </p>
+            <p className="flex items-center gap-2">
+              <Sparkles size={15} className="text-accent" />
+              Available for projects
             </p>
           </div>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 pt-8">
-            <Button
-              onClick={onViewWork}
-              className="bg-accent hover:bg-accent/90 text-accent-foreground font-semibold px-8 py-6 rounded-lg smooth-transition group"
-            >
-              View My Work
-              <ArrowRight size={18} className="ml-2 group-hover:translate-x-1 smooth-transition" />
-            </Button>
-            <Button
-              onClick={onContact}
-              variant="outline"
-              className="border border-white/20 hover:bg-white/5 text-foreground font-semibold px-8 py-6 rounded-lg smooth-transition"
-            >
-              Contact Me
-            </Button>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-3 gap-8 pt-12 border-t border-white/10">
-            <div>
-              <div className="text-3xl font-bold text-accent">3+</div>
-              <p className="text-sm text-muted-foreground mt-2">Years of Experience</p>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-accent">10+</div>
-              <p className="text-sm text-muted-foreground mt-2">Projects Completed</p>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-accent">100%</div>
-              <p className="text-sm text-muted-foreground mt-2">Client Satisfaction</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[26rem] lg:mx-0 lg:justify-self-end">
-          <div className="relative overflow-hidden rounded-lg border border-white/10 bg-white/5 shadow-2xl shadow-black/20">
-            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-accent/20 to-transparent" aria-hidden="true" />
-            <div className="relative aspect-[4/5] overflow-hidden bg-[radial-gradient(circle_at_50%_18%,rgba(251,191,36,0.18),rgba(255,255,255,0.04)_42%,rgba(255,255,255,0.02)_100%)]">
-              <picture>
-                <source srcSet="/images/lidet-admassu-profile.webp" type="image/webp" />
-                <img
-                  src="/images/lidet-admassu-profile.png"
-                  alt="Professional portrait of Lidet Admassu"
-                  width={832}
-                  height={855}
-                  className="h-full w-full object-contain object-bottom"
-                  loading="eager"
-                  fetchPriority="high"
-                />
-              </picture>
-            </div>
-            <div className="grid gap-3 border-t border-white/10 bg-background/70 p-4 backdrop-blur-md sm:grid-cols-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <MapPin size={15} className="text-accent" />
-                Addis Ababa, Ethiopia
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground sm:justify-end">
-                <Sparkles size={15} className="text-accent" />
-                Available for projects
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2 lg:hidden">
-        <div className="flex flex-col items-center gap-2 animate-bounce">
-          <span className="text-xs text-muted-foreground">Scroll to explore</span>
-          <div className="w-6 h-10 border border-white/20 rounded-full flex items-start justify-center p-2">
-            <div className="w-1 h-2 bg-accent rounded-full animate-pulse" />
+      <dl className="mt-12 grid max-w-xl grid-cols-3 gap-4">
+        {stats.map(({ value, label }) => (
+          <div key={label} className="flex flex-col-reverse justify-end">
+            <dt className="mt-1 text-sm text-foreground/70">{label}</dt>
+            <dd className="text-3xl font-bold">{value}</dd>
           </div>
-        </div>
-      </div>
+        ))}
+      </dl>
     </section>
   );
 }

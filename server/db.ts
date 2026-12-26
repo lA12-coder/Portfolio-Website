@@ -1,4 +1,4 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, isNotNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import {
@@ -29,17 +29,15 @@ import {
   InsertChatLog,
   InsertResumeAnalyzerLog,
 } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _client: ReturnType<typeof postgres> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
       _client = postgres(process.env.DATABASE_URL, {
-        connect_timeout: 5,
         prepare: false,
       });
       _db = drizzle(_client);
@@ -49,6 +47,15 @@ export async function getDb() {
     }
   }
   return _db;
+}
+
+export async function ensureDbReady() {
+  const db = await getDb();
+  if (!db || !_client) {
+    throw new Error("DATABASE_URL is required to connect to Neon.");
+  }
+  await _client`select 1`;
+  return db;
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -92,8 +99,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       user.openId === ENV.ownerGoogleSub ||
       (user.email && user.email === ENV.ownerEmail)
     ) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
     }
 
     if (!values.lastSignedIn) {
@@ -371,6 +378,23 @@ export async function getRagKnowledgeBase() {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(ragKnowledgeBase).orderBy(desc(ragKnowledgeBase.createdAt));
+}
+
+export async function getRagChunksWithEmbeddings() {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(ragKnowledgeBase)
+    .where(isNotNull(ragKnowledgeBase.embedding))
+    .orderBy(desc(ragKnowledgeBase.createdAt));
+}
+
+export async function hasRagChunks() {
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db.select({ id: ragKnowledgeBase.id }).from(ragKnowledgeBase).limit(1);
+  return rows.length > 0;
 }
 
 export async function createRagChunk(data: InsertRagKnowledgeBase) {

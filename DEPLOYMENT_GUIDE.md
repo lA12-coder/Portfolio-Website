@@ -4,7 +4,8 @@ This project is configured for independent deployments:
 
 - Frontend: Vercel
 - Backend API: Render, Railway, Fly.io, or another Node server host
-- Database: Supabase Postgres, Neon, Render Postgres, Railway Postgres, or any external PostgreSQL database
+- Database: Firebase Firestore
+- Files: Firebase Storage
 
 The frontend must know the backend URL through `VITE_API_URL`. The backend must allow the frontend origin through `FRONTEND_URL` and `CORS_ORIGINS`.
 
@@ -14,7 +15,7 @@ The frontend must know the backend URL through `VITE_API_URL`. The backend must 
 Browser
   -> Frontend on Vercel
   -> Backend API on Render/Railway
-  -> PostgreSQL database
+  -> Firebase Firestore / Storage
 ```
 
 Important runtime URLs:
@@ -24,7 +25,7 @@ Frontend URL: https://your-frontend.vercel.app
 Backend URL:  https://your-backend.onrender.com
 tRPC API:     https://your-backend.onrender.com/api/trpc
 Health API:   https://your-backend.onrender.com/api/health
-OAuth URL:    https://your-backend.onrender.com/api/oauth/callback
+Admin URL:    https://your-frontend.vercel.app/admin
 ```
 
 ## Required Versions
@@ -49,13 +50,13 @@ pnpm run build:client
 pnpm run build:backend
 ```
 
-Optional database schema push:
+Optional Firebase connection check:
 
 ```bash
 pnpm run db:push
 ```
 
-Only run `db:push` against the database you intend to update.
+Only run `db:push` against the Firebase project you intend to use.
 
 ## Frontend Deployment: Vercel
 
@@ -102,6 +103,9 @@ VITE_FRONTEND_FORGE_API_KEY=your-forge-public-key
 Do not set these on Vercel:
 
 ```txt
+FIREBASE_PRIVATE_KEY
+FIREBASE_SERVICE_ACCOUNT_JSON
+FIREBASE_CLIENT_EMAIL
 DATABASE_URL
 JWT_SECRET
 GOOGLE_CLIENT_SECRET
@@ -143,27 +147,21 @@ Render automatically provides `PORT`. Do not hard-code the backend port in produ
 Required core variables:
 
 ```txt
-DATABASE_URL=postgresql://user:password@host:port/database
+FIREBASE_PROJECT_ID=your-firebase-project-id
+FIREBASE_CLIENT_EMAIL=your-service-account@your-project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+FIREBASE_STORAGE_BUCKET=your-firebase-project-id.appspot.com
 JWT_SECRET=generate-a-long-random-secret
 FRONTEND_URL=https://your-frontend.vercel.app
 CORS_ORIGINS=https://your-frontend.vercel.app
 PUBLIC_SITE_URL=https://your-frontend.vercel.app
 ```
 
-Required Google OAuth variables:
+Admin sign-in:
 
 ```txt
-GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-```
-
-Admin ownership:
-
-```txt
-OWNER_EMAIL=your-admin-email@example.com
-OWNER_NAME=Your Name
-OWNER_GOOGLE_SUB=optional-google-user-sub
+ADMIN_USERNAME=your-admin-username
+ADMIN_PASSWORD=your-admin-password
 ```
 
 AI chat and RAG:
@@ -231,63 +229,45 @@ Health endpoint:
 
 ## Database Setup
 
-Use a hosted PostgreSQL database.
+Use [Firebase](https://console.firebase.google.com).
 
-Recommended options:
+1. Create a Firebase project.
+2. Enable **Cloud Firestore** in production or test mode.
+3. Enable **Storage** for resume PDFs and uploaded images.
+4. Open **Project settings -> Service accounts** and generate a new private key.
+5. Copy `project_id`, `client_email`, and `private_key` into the backend environment variables.
 
-- Supabase Postgres
-- Neon
-- Railway Postgres
-- Render Postgres
-
-Set the backend environment variable:
+Set the backend environment variables:
 
 ```txt
-DATABASE_URL=postgresql://user:password@host:port/database
+FIREBASE_PROJECT_ID=your-firebase-project-id
+FIREBASE_CLIENT_EMAIL=your-service-account@your-project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+FIREBASE_STORAGE_BUCKET=your-firebase-project-id.appspot.com
 ```
 
-Then apply the Drizzle schema from your local machine or deployment shell:
+`FIREBASE_SERVICE_ACCOUNT_JSON` can hold the full downloaded JSON instead of the separate fields.
+
+Then verify the connection from your local machine or a deployment shell:
 
 ```bash
 pnpm run db:push
 ```
 
-If you use Supabase pooler URLs, keep `sslmode` and pooler settings exactly as Supabase provides them.
+### Copy existing Postgres data
 
-## Google OAuth Setup
+If you still have the old PostgreSQL database:
 
-Go to Google Cloud Console -> APIs & Services -> Credentials.
-
-Use one OAuth Client ID for the app.
-
-Authorized JavaScript origins:
-
-```txt
-https://your-frontend.vercel.app
-https://your-backend.onrender.com
+```bash
+POSTGRES_URL='postgresql://user:password@host:port/database' \
+pnpm run db:migrate
 ```
 
-Authorized redirect URIs:
+This copies each collection, preserves numeric IDs, and advances Firestore counters so new rows do not collide.
 
-```txt
-https://your-backend.onrender.com/api/oauth/callback
-```
+## Admin Sign-In
 
-Then set:
-
-Frontend on Vercel:
-
-```txt
-VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-```
-
-Backend on Render/Railway:
-
-```txt
-GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-```
+Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` on the backend. Open `/admin` and sign in with those values.
 
 ## CORS and Cookies
 
@@ -333,17 +313,6 @@ FRONTEND_URL=https://lidetadmassu.dev
 CORS_ORIGINS=https://lidetadmassu.dev,https://your-frontend.vercel.app
 ```
 
-Update Google OAuth:
-
-```txt
-Authorized JavaScript origins:
-https://lidetadmassu.dev
-https://your-backend.onrender.com
-
-Authorized redirect URIs:
-https://your-backend.onrender.com/api/oauth/callback
-```
-
 ## Post-Deployment Verification
 
 After backend deploy:
@@ -387,7 +356,7 @@ Test these flows:
 - Contact form submits
 - Newsletter subscribe works
 - AI chat works
-- Admin login redirects through Google
+- Admin login accepts the configured username and password
 - Admin image uploads work
 - Uploaded images display from backend URLs
 
@@ -427,42 +396,40 @@ CORS_ORIGINS=https://your-frontend.vercel.app
 
 Redeploy backend.
 
-### Google OAuth Redirect Error
+### Admin Sign-In Fails
 
-Fix Google Cloud Console redirect URI:
-
-```txt
-https://your-backend.onrender.com/api/oauth/callback
-```
-
-Also confirm:
-
-```txt
-VITE_API_URL=https://your-backend.onrender.com
-```
+Confirm the backend has `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `JWT_SECRET`. Restart or redeploy the backend after changing those values.
 
 ### Database Queries Return Empty Arrays
 
 Check:
 
 ```txt
-DATABASE_URL
+FIREBASE_PROJECT_ID
+FIREBASE_CLIENT_EMAIL
+FIREBASE_PRIVATE_KEY
+FIREBASE_STORAGE_BUCKET
 pnpm run db:push
 ```
 
-Also confirm the deployed backend is using the same database where you added content.
+Confirm the service account belongs to the same Firebase project, Firestore and Storage are enabled, and the private key still contains the original line breaks.
+
+Also confirm the deployed backend is using the same Firebase project where you added content.
 
 ### Uploaded Images Do Not Show
 
-New uploaded project, blog, and certificate images are stored as database-backed `data:image/...` values in the relevant `imageUrl` or `coverImageUrl` fields. After choosing an image in the admin dashboard, save the project, blog post, or certificate so the image data is written to the database.
+New uploaded project, blog, and certificate images are stored in Firebase Storage, and the matching Firestore record keeps a `/api/files/...` URL. After choosing an image in the admin dashboard, save the project, blog post, or certificate so the file is written to Firebase.
 
-Older records that still point to `/uploads/...` may fail after redeploys on hosts with ephemeral filesystems. Re-upload and save those images once so they are converted to database-backed image data.
+Older records that still point to `/uploads/...` may fail after redeploys on hosts with ephemeral filesystems. Re-upload and save those images once so they are stored in Firebase.
 
 ## Security Notes
 
 Never expose these in frontend/Vercel `VITE_*` variables:
 
 ```txt
+FIREBASE_PRIVATE_KEY
+FIREBASE_SERVICE_ACCOUNT_JSON
+FIREBASE_CLIENT_EMAIL
 DATABASE_URL
 JWT_SECRET
 GOOGLE_CLIENT_SECRET

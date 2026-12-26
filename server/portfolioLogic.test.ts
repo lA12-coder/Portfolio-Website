@@ -48,19 +48,29 @@ describe("portfolio logic", () => {
     expect(answer).toContain("+251-931460438");
   });
 
-  it("scores job descriptions against listed technical strengths", () => {
+  it("scores job descriptions against the saved profile", () => {
     const result = analyzeJobDescription(
-      "We need a junior React TypeScript Django REST API frontend backend engineer with AI experience."
+      "We need a junior React TypeScript Django REST API frontend backend engineer with AI experience.",
+      "Experience with React, TypeScript, Django, REST API, frontend, backend, and AI systems."
     );
 
     expect(result.matchScore).toBeGreaterThanOrEqual(70);
     expect(result.matchedKeywords).toEqual(expect.arrayContaining(["react", "typescript", "django", "api", "ai"]));
-    expect(result.pitch).toContain("full-stack engineer");
+    expect(result.pitch).toContain("saved portfolio knowledge base");
   });
 
-  it("surfaces requested but unlisted skill gaps", () => {
+  it("does not invent candidate matches when the knowledge base is empty", () => {
     const result = analyzeJobDescription("We need Kubernetes and GraphQL experience for a platform role.");
 
-    expect(result.skillGaps).toEqual(expect.arrayContaining(["kubernetes", "graphql"]));
+    expect(result.matchScore).toBe(0);
+    expect(result.matchedKeywords).toEqual([]);
+    expect(result.pitch).toContain("no saved profile content");
+  });
+
+  it("answers project questions from retrieved context only", () => {
+    const answer = fallbackRagAnswer("What projects have you built?", "Portfolio project: Harbor dashboard for clinic operations.");
+
+    expect(answer).toContain("Harbor dashboard");
+    expect(answer).not.toContain("Beauty House");
   });
 });

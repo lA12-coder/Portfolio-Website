@@ -1,113 +1,112 @@
-import React, { Suspense, lazy } from 'react';
-import { useLocation } from 'wouter';
+import React, { Suspense, lazy, useEffect } from 'react';
 import PortfolioLayout from '@/components/PortfolioLayout';
+import { portfolioNavGroups } from '@/components/SideDock';
 import HeroSection from '@/components/HeroSection';
 import AboutSection from '@/components/AboutSection';
+import SkillsSection, { SecuritySkillsSection } from '@/components/SkillsSection';
+import ExperienceSection from '@/components/ExperienceSection';
+import PortfolioSection from '@/components/PortfolioSection';
+import CertificationsSection from '@/components/CertificationsSection';
 import ResumeSection from '@/components/ResumeSection';
 import TestimonialsSection from '@/components/TestimonialsSection';
+import BlogSection from '@/components/BlogSection';
 import ContactSection from '@/components/ContactSection';
 
 const InteractiveFeaturesSection = lazy(() => import('@/components/InteractiveFeaturesSection'));
-const PortfolioSection = lazy(() => import('@/components/PortfolioSection'));
 
-type PortfolioPage = 'home' | 'about' | 'projects' | 'experience' | 'contact' | 'labs';
-
+// Carries the section id so #labs links work before the chunk has loaded.
 const labFallback = (
-  <div className="mx-6 h-80 max-w-4xl animate-pulse rounded-lg border border-white/10 bg-white/5 md:mx-12" />
+  <section id="labs" className="portfolio-section">
+    <div className="h-[60rem] animate-pulse rounded-lg border border-white/10 bg-white/5" />
+  </section>
 );
 
-const footerNavItems = [
-  { href: '/', label: 'Home' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/experience', label: 'Experience' },
-  { href: '/labs', label: 'Interactive labs' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/contact', label: 'Contact' },
-];
+/**
+ * Browsers resolve the URL hash before React has rendered, so arriving at
+ * /#projects from another page needs a manual scroll. Data and lazy sections
+ * can still change the height above the target, so stay aligned to it briefly,
+ * giving up as soon as the visitor interacts.
+ */
+function useInitialHashScroll() {
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    const content = target?.parentElement;
+    if (!content) return;
+
+    const align = () => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    const observer = new ResizeObserver(align);
+    Array.from(content.children).forEach((child) => observer.observe(child));
+    align();
+
+    const interactions = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      interactions.forEach((name) => window.removeEventListener(name, stop));
+    };
+    const timer = window.setTimeout(stop, 3000);
+    interactions.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+
+    return stop;
+  }, []);
+}
 
 function Footer() {
   return (
-    <footer className="px-6 md:px-12 py-12 border-t border-white/10">
-      <div className="max-w-2xl space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start gap-8">
-          <div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">Lidet Admassu</h3>
-            <p className="text-sm text-muted-foreground">
-              Software Engineer & AI Specialist
-            </p>
-          </div>
-
-          <nav className="flex flex-col gap-2" aria-label="Footer navigation">
-            {footerNavItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="w-fit text-sm font-medium text-muted-foreground smooth-transition hover:text-foreground hover:underline"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="text-sm text-muted-foreground space-y-1">
-            <p>Addis Ababa, Ethiopia</p>
-            <p>+251-931460438</p>
-            <p>lidetadmassu217@outlook.com</p>
-          </div>
+    <footer className="portfolio-section !py-12">
+      <div className="flex flex-col gap-10 border-t border-foreground/10 pt-10 md:flex-row md:justify-between">
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p className="mb-2 text-lg font-semibold text-foreground">Lidet Admassu</p>
+          <p>Addis Ababa, Ethiopia</p>
+          <p>+251-931460438</p>
+          <p>lidetadmassu217@outlook.com</p>
         </div>
 
-        <div className="border-t border-white/10 pt-8">
-          <p className="text-xs text-muted-foreground text-center">
-            © {new Date().getFullYear()} Lidet Admassu. All rights reserved.
-          </p>
-        </div>
+        <nav className="grid grid-cols-2 gap-8 sm:grid-cols-4" aria-label="All sections">
+          {portfolioNavGroups.map((group) => (
+            <div key={group.id}>
+              <p className="mb-2 text-sm font-semibold text-foreground">{group.label}</p>
+              <ul className="space-y-1.5">
+                {group.sections.map((section) => (
+                  <li key={section.id}>
+                    <a href={`/#${section.id}`} className="text-sm text-muted-foreground smooth-transition hover:text-foreground">
+                      {section.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
+      <p className="mt-10 text-xs text-muted-foreground">
+        © {new Date().getFullYear()} Lidet Admassu. All rights reserved.
+      </p>
     </footer>
   );
 }
 
-export default function Home({ page = 'home' }: { page?: PortfolioPage }) {
-  const [, setLocation] = useLocation();
-
-  const handleViewWork = () => {
-    setLocation('/projects');
-  };
-
-  const handleContact = () => {
-    setLocation('/contact');
-  };
-
-  const content = {
-    home: (
-      <>
-        <HeroSection onViewWork={handleViewWork} onContact={handleContact} />
-        <AboutSection variant="about" />
-        <TestimonialsSection />
-      </>
-    ),
-    about: <AboutSection variant="about" />,
-    labs: (
-      <Suspense fallback={labFallback}>
-        <InteractiveFeaturesSection />
-      </Suspense>
-    ),
-    projects: (
-      <Suspense fallback={labFallback}>
-        <PortfolioSection />
-      </Suspense>
-    ),
-    experience: (
-      <>
-        <AboutSection variant="experience" />
-        <ResumeSection />
-      </>
-    ),
-    contact: <ContactSection />,
-  }[page];
+export default function Home() {
+  useInitialHashScroll();
 
   return (
     <PortfolioLayout>
-      {content}
+      {/* Sections stay in the order of the menu groups in SideDock. */}
+      <HeroSection />
+      <AboutSection />
+      <SkillsSection />
+      <SecuritySkillsSection />
+      <ExperienceSection />
+      <CertificationsSection />
+      <ResumeSection />
+      <PortfolioSection />
+      <Suspense fallback={labFallback}>
+        <InteractiveFeaturesSection />
+      </Suspense>
+      <BlogSection />
+      <TestimonialsSection />
+      <ContactSection />
       <Footer />
     </PortfolioLayout>
   );

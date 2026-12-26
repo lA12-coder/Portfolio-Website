@@ -1,13 +1,11 @@
-import { getDb } from './db';
-import { ragKnowledgeBase } from '../drizzle/schema';
-import { isNotNull } from 'drizzle-orm';
+import { createRagChunk, getRagChunksWithEmbeddings, hasRagChunks } from './db';
 import { ENV } from './_core/env';
 
 export const LIDET_PROFILE_CONTEXT = `
-LIDET ADMASSU - Software Engineer & AI Specialist
+LIDET ADMASSU - Software Engineer & Penetration Tester
 
 Professional summary:
-Lidet is a dedicated software engineer based in Addis Ababa, Ethiopia, focused on elegant digital experiences, full-stack development, AI integration, backend systems, and thoughtful product design.
+Lidet is a software engineer and penetration tester based in Addis Ababa, Ethiopia. He builds full-stack web applications and ERP systems, and reviews them for security weaknesses, with a focus on web security and secure authentication.
 
 Technical skills:
 - HTML/CSS: 95%
@@ -181,16 +179,7 @@ export async function searchKnowledgeBase(
   limit: number = 5
 ) {
   try {
-    const db = await getDb();
-    if (!db) {
-      throw new Error('Database not available');
-    }
-
-    // Fetch all chunks with embeddings
-    const chunks = await db
-      .select()
-      .from(ragKnowledgeBase)
-      .where(isNotNull(ragKnowledgeBase.embedding));
+    const chunks = await getRagChunksWithEmbeddings();
 
     // Calculate similarity scores
     const scored = chunks
@@ -250,24 +239,17 @@ export function generateChunkId(index: number, timestamp: number): string {
  */
 export async function initializeKnowledgeBase() {
   try {
-    const db = await getDb();
-    if (!db) {
-      throw new Error('Database not available');
-    }
-
-    // Check if knowledge base already has content
-    const existing = await db.select().from(ragKnowledgeBase).limit(1);
-    if (existing.length > 0) {
+    if (await hasRagChunks()) {
       console.log('[RAG] Knowledge base already initialized');
       return;
     }
 
     // Lidet's resume content
     const resumeContent = `
-LIDET ADMASSU - Software Engineer & AI Specialist
+LIDET ADMASSU - Software Engineer & Penetration Tester
 
 PROFESSIONAL SUMMARY
-I am a dedicated software engineer with a passion for creating beautiful, functional digital experiences. With expertise in modern frontend frameworks, backend systems, and AI integration, I strive to build applications that not only look exceptional but also provide outstanding user experiences. I'm deeply interested in artificial intelligence, machine learning, and how technology can solve real-world problems.
+I am a software engineer and penetration tester. I build web applications and ERP systems, then review them for security weaknesses. My development work covers frontend frameworks, backend systems, and AI integration. My security work focuses on web security and secure authentication.
 
 TECHNICAL SKILLS
 Frontend Development:
@@ -383,7 +365,7 @@ LinkedIn: https://www.linkedin.com/in/lidtech/
       try {
         const embedding = await generateEmbedding(chunk);
 
-        await db.insert(ragKnowledgeBase).values({
+        await createRagChunk({
           chunkId,
           content: chunk,
           embedding: JSON.stringify(embedding),

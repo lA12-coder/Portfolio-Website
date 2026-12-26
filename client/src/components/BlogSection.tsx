@@ -3,6 +3,7 @@ import { CalendarDays, ExternalLink, Library } from 'lucide-react';
 import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
+import SectionHeading from '@/components/SectionHeading';
 
 function parseTags(value: string | string[] | null) {
   if (!value) return [];
@@ -28,15 +29,11 @@ export default function BlogSection() {
   const hasMorePosts = (posts ?? []).length > 4;
 
   return (
-    <section id="blog" className="px-6 md:px-12 py-20 md:py-32 max-w-4xl">
+    <section id="blog" className="portfolio-section">
       <div className="space-y-12">
-        <div>
-          <h2 className="text-4xl font-bold tracking-tight mb-4">Technical Blog</h2>
-          <div className="w-12 h-1 bg-gradient-to-r from-accent to-transparent rounded-full" />
-          <p className="mt-4 text-muted-foreground">
-            Notes on software engineering, AI systems, security, and the practical details behind my work.
-          </p>
-        </div>
+        <SectionHeading title="Technical" muted="blog.">
+          Notes on software engineering, AI systems, security, and the practical details behind my work.
+        </SectionHeading>
 
         {isLoading ? (
           <div className="grid gap-5 md:grid-cols-2">

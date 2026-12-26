@@ -1,96 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import { ExternalLink, Github } from 'lucide-react';
-
-const fallbackProjects = [
-  {
-    id: 1,
-    title: 'Laundry Management System',
-    description: 'This laundry system helps to automates the manual order tracking, financial management, rider assignment, logistics, and partner laundry management. It contains 3 dashboards suchas user dashboard, rider dashboard and partner laundry dashboard.',
-    category: 'Web Development',
-    technologies: ['React', 'Tailwind CSS', 'Django', 'Docker', 'Git', 'PostgreSQL'],
-    visual: 'Laundry Management',
-    palette: 'from-rose-400/30 via-orange-400/20 to-amber-300/10',
-    imageUrl: null,
-    projectUrl: null,
-    githubUrl: 'https://github.com/lA12-coder/',
-  },
-  {
-    id: 2,
-    title: 'SafeGround',
-    description: 'SafeGround is a full-stack, privacy-first digital well-being and AI powered pornography addiction recovery platform purposefully engineered for Ethiopian youth. The application treats addiction as a hidden crisis by replacing stigma with an anonymous digital sanctuary.',
-    category: 'Web Development',
-    technologies: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'AI', 'Supabase'],
-    visual: 'SafeGround',
-    palette: 'from-emerald-400/30 via-cyan-400/20 to-lime-300/10',
-    imageUrl: null,
-    projectUrl: 'https://safeground-project-12x6.vercel.app/',
-    githubUrl: 'https://github.com/lA12-coder/safeground-project',
-  },
-  {
-    id: 3,
-    title: 'Elegance Beauty',
-    description: 'Elegance Beauty is an intuitive appointment scheduling and management website with a clean, modern UI designed for real client use. Focused on accessibility, smooth UX, and seamless scheduling workflows for women\'s beauty service businesses.',
-    category: 'Web Development',
-    technologies: ['React', 'Tailwind CSS', 'Node.js', 'MySQL', 'Express.js', 'Git'],
-    visual: 'Elegance Beauty',
-    palette: 'from-sky-400/30 via-violet-400/20 to-orange-300/10',
-    imageUrl: null,
-    projectUrl: 'https://elegance-beauty-house.netlify.app/',
-    githubUrl: 'https://github.com/lA12-coder/Beauty-House-Management-System',
-  },
-  {
-    id: 4,
-    title: 'Laundry Management System UI/UX Design',
-    description: 'It is multi-page user interface design for a Landry management system website that I have designed using Figma.',
-    category: 'UI/UX Design',
-    technologies: ['Figma'],
-    visual: 'Laundry UI/UX',
-    palette: 'from-amber-400/30 via-slate-300/15 to-teal-300/10',
-    imageUrl: null,
-    projectUrl: 'https://www.figma.com/proto/OeND6H6gi2pnOsCRyjS4s0/Untitled?node-id=1-227&p=f&t=HDD74OfPQ1XNsG9g-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=1%3A227',
-    githubUrl: null,
-  },
-  {
-    id: 5,
-    title: "Ethiopian University Student's collaboration and learning platform Design",
-    description: 'A collaborative platform for Ethiopian university students to share resources, collaborate on projects, and enhance their learning experience.',
-    category: 'UI/UX Design',
-    technologies: ['Figma'],
-    visual: 'Student Platform',
-    palette: 'from-rose-400/30 via-orange-400/20 to-amber-300/10',
-    imageUrl: null,
-    projectUrl: 'https://www.figma.com/proto/QVUtmws7BL7LYN3ZbPkLzq/E-hub-for-University-Students-Across-Ethiopia?node-id=1-60&starting-point-node-id=2343%3A366&t=jOBX5VB1wxgsmhAv-1',
-    githubUrl: null,
-  },
-  {
-    id: 6,
-    title: 'Ecommerce API',
-    description: 'A comprehensive e-commerce backend API built with Django Rest Framework featuring complete product management and order processing.',
-    category: 'Backend',
-    technologies: ['Django', 'Django Rest Framework', 'MySQL', 'Swagger UI'],
-    visual: 'API',
-    palette: 'from-emerald-400/30 via-cyan-400/20 to-lime-300/10',
-    imageUrl: null,
-    projectUrl: null,
-    githubUrl: 'https://github.com/lA12-coder/Ecommerce-API',
-  },
-  {
-    id: 7,
-    title: 'Modern Fitness Website Landing Page',
-    description: 'It is a modern, responsive landing page for a Fitness website.',
-    category: 'Web Development',
-    technologies: ['React', 'TailwindCSS', 'Framer-Motion'],
-    visual: 'Fitness Landing',
-    palette: 'from-sky-400/30 via-violet-400/20 to-orange-300/10',
-    imageUrl: null,
-    projectUrl: 'https://fitnessclubgymwebsite.netlify.app/',
-    githubUrl: null,
-  },
-];
+import SectionHeading from '@/components/SectionHeading';
+import { practiceTracks, type PracticeTrack } from '@/lib/practiceTrack';
 
 const palettes = [
   'from-rose-400/30 via-orange-400/20 to-amber-300/10',
@@ -165,67 +80,70 @@ function ProjectPreview({
 }
 
 export default function PortfolioSection() {
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const { data: dbProjects } = trpc.portfolio.getProjects.useQuery();
-  const projects = dbProjects && dbProjects.length > 0
-    ? dbProjects.map((project, index) => ({
+  const [selectedTrack, setSelectedTrack] = useState<'All' | PracticeTrack>('All');
+  const { data: dbProjects, isLoading } = trpc.portfolio.getProjects.useQuery();
+  const projects = (dbProjects ?? []).map((project, index) => ({
+    ...project,
+    technologies: parseTechnologies(project.technologies),
+    imageUrl: project.imageUrl?.trim() || null,
+    visual: project.title.split(/\s+/).slice(0, 2).join(' '),
+    palette: palettes[index % palettes.length],
+  }));
+  const projectsWithTracks = useMemo(
+    () => projects.map((project) => ({
       ...project,
-      technologies: parseTechnologies(project.technologies),
-      imageUrl: project.imageUrl?.trim() || null,
-      visual: project.title.split(/\s+/).slice(0, 2).join(' '),
-      palette: palettes[index % palettes.length],
-    }))
-    : fallbackProjects;
-  const categories = useMemo(
-    () => ['All', ...Array.from(new Set(projects.map((project) => project.category))).filter(Boolean)],
+      tracks: practiceTracks(project.category, project.title, project.description),
+    })),
     [projects]
   );
+  const tracks = ['All', 'Development', 'Security'] as const;
 
-  useEffect(() => {
-    if (!categories.includes(selectedCategory)) {
-      setSelectedCategory('All');
-    }
-  }, [categories, selectedCategory]);
-
-  const filteredProjects = selectedCategory === 'All'
-    ? projects
-    : projects.filter((p) => p.category === selectedCategory);
+  const filteredProjects = selectedTrack === 'All'
+    ? projectsWithTracks
+    : projectsWithTracks.filter((project) => project.tracks.includes(selectedTrack));
 
   return (
-    <section id="projects" className="px-6 md:px-12 py-20 md:py-32 max-w-4xl">
+    <section id="projects" className="portfolio-section">
       <div className="space-y-16">
         {/* Section Header */}
-        <div>
-          <h2 className="text-4xl font-bold tracking-tight mb-4">Projects</h2>
-          <div className="w-12 h-1 bg-gradient-to-r from-accent to-transparent rounded-full" />
-          <p className="text-muted-foreground mt-4">
-            A selection of my recent projects showcasing my skills and expertise.
-          </p>
-        </div>
+        <SectionHeading title="Selected" muted="projects.">
+          Development work and security-focused work, shown separately so each side of the practice is easy to scan.
+        </SectionHeading>
 
-        {/* Filter Tabs */}
         <div className="flex flex-wrap gap-2">
-          {categories.map((category) => (
+          {tracks.map((track) => (
             <Button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              variant={selectedCategory === category ? 'default' : 'outline'}
+              key={track}
+              onClick={() => setSelectedTrack(track)}
+              variant={selectedTrack === track ? 'default' : 'outline'}
               className={`rounded-full smooth-transition ${
-                selectedCategory === category
+                selectedTrack === track
                   ? 'bg-accent text-accent-foreground'
                   : 'border-white/20 hover:bg-white/5'
               }`}
             >
-              {category}
+              {track}
             </Button>
           ))}
         </div>
 
         {/* Projects Grid */}
-        <div className="grid gap-8">
-          {filteredProjects.length === 0 && (
-            <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground">
-              No projects in this category yet.
+        {isLoading ? (
+          <div className="grid gap-6 md:grid-cols-2">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-72 animate-pulse rounded-lg border border-white/10 bg-white/5" />
+            ))}
+          </div>
+        ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          {projects.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground md:col-span-2">
+              No projects yet.
+            </div>
+          )}
+          {projects.length > 0 && filteredProjects.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground md:col-span-2">
+              No projects in this track yet.
             </div>
           )}
 
@@ -245,6 +163,13 @@ export default function PortfolioSection() {
               {/* Project Info */}
               <div className="p-6 md:p-8 space-y-4">
                 <div>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    {project.tracks.map((track) => (
+                      <span key={track} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
+                        {track}
+                      </span>
+                    ))}
+                  </div>
                   <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-accent smooth-transition">
                     {project.title}
                   </h3>
@@ -295,6 +220,7 @@ export default function PortfolioSection() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

@@ -3,8 +3,13 @@ import { ForbiddenError } from "@shared/_core/errors";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
-import type { User } from "../../drizzle/schema";
+import type { User } from "@shared/schema";
 import * as db from "../db";
+import {
+  ADMIN_SESSION_APP_ID,
+  isAdminOpenId,
+  syntheticAdminUser,
+} from "../adminAuth";
 import { ENV } from "./env";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -114,7 +119,7 @@ class SDKServer {
     return this.signSession(
       {
         openId,
-        appId: ENV.googleClientId,
+        appId: ADMIN_SESSION_APP_ID,
         name: options.name || "",
         email: options.email ?? null,
       },
@@ -187,6 +192,43 @@ class SDKServer {
     }
 
     const signedInAt = new Date();
+
+    if (isAdminOpenId(session.openId) || session.openId.startsWith("neon:")) {
+      const loginMethod = session.openId.startsWith("neon:") ? "google" : "password";
+      try {
+        await db.upsertUser({
+          openId: session.openId,
+          name: session.name || null,
+          email: session.email ?? null,
+          loginMethod,
+          role: "admin",
+          lastSignedIn: signedInAt,
+        });
+        const stored = await db.getUserByOpenId(session.openId);
+        if (stored) {
+          return { ...stored, role: "admin", loginMethod };
+        }
+      } catch (error) {
+        console.warn("[Auth] Admin session is using the local account because the database is unavailable", String(error));
+      }
+
+      if (session.openId.startsWith("neon:")) {
+        return {
+          id: 0,
+          openId: session.openId,
+          name: session.name || "Administrator",
+          email: session.email ?? null,
+          loginMethod,
+          role: "admin",
+          createdAt: signedInAt,
+          updatedAt: signedInAt,
+          lastSignedIn: signedInAt,
+        };
+      }
+
+      return syntheticAdminUser(signedInAt);
+    }
+
     let user = await db.getUserByOpenId(session.openId);
 
     if (!user) {

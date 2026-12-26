@@ -34,10 +34,10 @@ export default function RagKnowledgeBaseTab() {
   const deleteMutation = trpc.admin.deleteRagChunk.useMutation();
   const estimateTokens = (value: string) => Math.ceil(value.trim().split(/\s+/).filter(Boolean).length * 1.3);
   const resumeUrl = assetUrl(resumeQuery.data?.url);
-  const resumeFileName = resumeQuery.data?.fileName ?? 'lidet-admassu-resume.pdf';
+  const resumeFileName = resumeQuery.data?.fileName ?? 'No resume uploaded';
   const resumeUpdatedAt = resumeQuery.data?.updatedAt
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(resumeQuery.data.updatedAt))
-    : 'Bundled fallback';
+    : 'Upload a PDF to publish the resume';
 
   const handleUpload = async () => {
     if (!content.trim()) {

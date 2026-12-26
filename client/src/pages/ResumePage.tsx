@@ -1,7 +1,6 @@
 import { ArrowLeft, Download, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 
-import { RESUME_PDF_URL } from "@/const";
 import { buttonVariants } from "@/components/ui/button";
 import { assetUrl } from "@/lib/api";
 import { trpc } from "@/lib/trpc";
@@ -9,11 +8,12 @@ import { cn } from "@/lib/utils";
 
 export default function ResumePage() {
   const resumeQuery = trpc.portfolio.getResume.useQuery();
-  const resumeUrl = assetUrl(resumeQuery.data?.url ?? RESUME_PDF_URL);
+  const resume = resumeQuery.data;
+  const resumeUrl = assetUrl(resume?.url);
   const downloadUrl = resumeUrl.includes("/api/resume/pdf") ? `${resumeUrl}?download=1` : resumeUrl;
-  const resumeFileName = resumeQuery.data?.fileName ?? "lidet-admassu-resume.pdf";
-  const updatedAt = resumeQuery.data?.updatedAt
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(resumeQuery.data.updatedAt))
+  const resumeFileName = resume?.fileName ?? "resume.pdf";
+  const updatedAt = resume?.updatedAt
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(resume.updatedAt))
     : null;
 
   return (
@@ -33,7 +33,7 @@ export default function ResumePage() {
                 Lidet Admassu Resume
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-                Software Engineer and AI Specialist. Download the resume or open the PDF directly.
+                Software Engineer and Penetration Tester. Download the resume or open the PDF directly.
               </p>
               {updatedAt && (
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -43,29 +43,37 @@ export default function ResumePage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <a
-              href={downloadUrl}
-              download={resumeFileName}
-              className={cn(buttonVariants({ size: "lg" }), "rounded-lg")}
-            >
-              <Download size={18} />
-              Download
-            </a>
-            <a
-              href={resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
-            >
-              <ExternalLink size={18} />
-              Open PDF
-            </a>
-          </div>
+          {resumeQuery.isLoading ? (
+            <div className="h-12 w-56 animate-pulse rounded-lg border border-white/10 bg-white/5" />
+          ) : resumeUrl ? (
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <a
+                href={downloadUrl}
+                download={resumeFileName}
+                className={cn(buttonVariants({ size: "lg" }), "rounded-lg")}
+              >
+                <Download size={18} />
+                Download
+              </a>
+              <a
+                href={resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
+              >
+                <ExternalLink size={18} />
+                Open PDF
+              </a>
+            </div>
+          ) : null}
         </header>
 
         <section className="rounded-lg border border-white/10 bg-white/5 p-6 text-sm leading-6 text-muted-foreground">
-          The embedded resume preview has been removed. Use the buttons above to download the file or open the PDF in your browser.
+          {resumeQuery.isLoading
+            ? "Loading the resume..."
+            : resumeUrl
+              ? "The embedded resume preview has been removed. Use the buttons above to download the file or open the PDF in your browser."
+              : "Resume PDF has not been uploaded yet."}
         </section>
       </div>
     </main>

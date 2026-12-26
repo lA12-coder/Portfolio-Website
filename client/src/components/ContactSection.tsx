@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
+import SectionHeading from '@/components/SectionHeading';
 
 export default function ContactSection() {
   const [formData, setFormData] = useState({
@@ -36,16 +37,12 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="px-6 md:px-12 py-20 md:py-32 max-w-2xl">
+    <section id="contact" className="portfolio-section">
       <div className="space-y-16">
         {/* Section Header */}
-        <div>
-          <h2 className="text-4xl font-bold tracking-tight mb-4">Get In Touch</h2>
-          <div className="w-12 h-1 bg-gradient-to-r from-accent to-transparent rounded-full" />
-          <p className="text-muted-foreground mt-4">
-            Have a project in mind or want to collaborate? Feel free to reach out!
-          </p>
-        </div>
+        <SectionHeading title="Get in" muted="touch.">
+          Have a project in mind or want to collaborate? Feel free to reach out!
+        </SectionHeading>
 
         <div className="grid md:grid-cols-2 gap-12">
           {/* Contact Info */}

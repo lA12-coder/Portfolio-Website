@@ -1,8 +1,11 @@
+import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
-const connectionString = process.env.DATABASE_URL;
+config({ path: [".env.local", ".env"], quiet: true });
+
+const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required to run drizzle commands");
+  throw new Error("DATABASE_URL_UNPOOLED or DATABASE_URL is required to run drizzle commands");
 }
 
 export default defineConfig({

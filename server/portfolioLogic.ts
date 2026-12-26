@@ -97,34 +97,31 @@ export function fallbackRagAnswer(question: string, context: string) {
     return "You can reach Lidet at lidetadmassu217@outlook.com or +251-931460438. She is based in Addis Ababa, Ethiopia.";
   }
 
-  if (normalized.includes("project") || normalized.includes("portfolio")) {
-    return "Lidet's highlighted projects include Beauty House, Fitness Website, GeezGeeks, and Ecommerce API. They cover React/TypeScript frontends, Django REST APIs, startup websites, and e-commerce backend systems.";
-  }
-
-  if (normalized.includes("skill") || normalized.includes("tech")) {
-    return "Lidet's strongest skills include HTML/CSS, JavaScript, React, TypeScript, Django, REST APIs, database design, Tailwind CSS, and AI integration with LLM/RAG systems.";
-  }
-
-  if (normalized.includes("experience") || normalized.includes("work") || normalized.includes("insa")) {
-    return "Lidet worked as a Fullstack Web Developer Intern at INSA from 2024 to 2025, contributing to Sirkuni, a secure government communications tool, with React, Django, REST APIs, and secure authentication work.";
+  if (!context.trim()) {
+    return "The portfolio knowledge base has no saved content yet, so I can only answer from the published site once that content is added.";
   }
 
   return `Based on Lidet's portfolio: ${context.slice(0, 700)}${context.length > 700 ? "..." : ""}`;
 }
 
-export function analyzeJobDescription(jobDescription: string) {
+export function analyzeJobDescription(jobDescription: string, profile = "") {
   const lowerDescription = jobDescription.toLowerCase();
-  const matchedKeywords = technicalKeywords.filter((keyword) => lowerDescription.includes(keyword));
-  const coreStrengths = ["react", "typescript", "javascript", "django", "rest", "api", "mysql", "frontend", "backend"];
-  const missingCore = coreStrengths.filter((keyword) => lowerDescription.includes(keyword) && !matchedKeywords.includes(keyword));
-  const requestedButUnlisted = ["kubernetes", "graphql", "java", "spring", "go", "ruby", "angular", "vue", "mobile", "react native"].filter((keyword) => lowerDescription.includes(keyword));
-  const scoreBase = Math.round((matchedKeywords.length / Math.max(technicalKeywords.length * 0.42, 1)) * 100);
-  const matchScore = Math.min(95, Math.max(28, scoreBase + (lowerDescription.includes("junior") || lowerDescription.includes("intern") ? 12 : 0)));
+  const lowerProfile = profile.toLowerCase();
+  const requestedKeywords = technicalKeywords.filter((keyword) => lowerDescription.includes(keyword));
+  const matchedKeywords = lowerProfile
+    ? requestedKeywords.filter((keyword) => lowerProfile.includes(keyword))
+    : [];
+  const skillGaps = requestedKeywords.filter((keyword) => !matchedKeywords.includes(keyword)).slice(0, 8);
+  const matchScore = lowerProfile && requestedKeywords.length > 0
+    ? Math.min(95, Math.round((matchedKeywords.length / requestedKeywords.length) * 100))
+    : 0;
 
   return {
     matchScore,
     matchedKeywords,
-    skillGaps: Array.from(new Set([...missingCore, ...requestedButUnlisted])).slice(0, 8),
-    pitch: "Lidet is a strong fit for roles needing a full-stack engineer with React, TypeScript, Django, REST API, database, and AI integration experience. Her INSA work shows she can contribute to secure backend systems while still caring about polished user-facing experiences.",
+    skillGaps,
+    pitch: lowerProfile
+      ? `Matched ${matchedKeywords.length} requested technical keyword${matchedKeywords.length === 1 ? "" : "s"} against the saved portfolio knowledge base.`
+      : "The portfolio knowledge base has no saved profile content yet, so this comparison cannot score candidate experience.",
   };
 }

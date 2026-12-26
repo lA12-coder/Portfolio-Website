@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Brain, Loader2, Sparkles, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import SectionHeading from '@/components/SectionHeading';
 
 type AnalysisResult = {
   matchScore: number;
@@ -234,22 +235,22 @@ export default function InteractiveFeaturesSection() {
   const [visitorId] = useState(() => createVisitorId());
 
   return (
-    <section id="labs" className="px-6 md:px-12 py-20 md:py-32 max-w-2xl">
+    <section id="labs" className="portfolio-section">
       <div className="space-y-16">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground">
             <Sparkles size={14} className="text-accent" />
             Interactive portfolio tools
           </div>
-          <h2 className="text-4xl font-bold tracking-tight mb-4">Interactive Lab</h2>
-          <div className="w-12 h-1 bg-gradient-to-r from-accent to-transparent rounded-full" />
-          <p className="text-muted-foreground mt-4">
+          <SectionHeading title="Interactive" muted="lab.">
             Ask the portfolio assistant and compare a job description against Lidet's resume.
-          </p>
+          </SectionHeading>
         </div>
 
-        <RagChatAssistant visitorId={visitorId} />
-        <ResumeAnalyzer visitorId={visitorId} />
+        <div className="grid items-start gap-12 lg:grid-cols-2">
+          <RagChatAssistant visitorId={visitorId} />
+          <ResumeAnalyzer visitorId={visitorId} />
+        </div>
       </div>
     </section>
   );
