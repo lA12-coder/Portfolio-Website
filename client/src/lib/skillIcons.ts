@@ -1,103 +1,79 @@
 import type { ComponentType, CSSProperties } from 'react';
 import { Bot, BrainCircuit, Code2, Database, KeyRound, Network, ScanSearch, ShieldCheck, Webhook } from 'lucide-react';
-import { FaAws, FaCss3Alt, FaJava } from 'react-icons/fa6';
-import {
-  SiBootstrap,
-  SiCplusplus,
-  SiDjango,
-  SiDocker,
-  SiExpress,
-  SiFastapi,
-  SiFigma,
-  SiFirebase,
-  SiFlask,
-  SiFlutter,
-  SiFramer,
-  SiGit,
-  SiGithub,
-  SiGo,
-  SiGraphql,
-  SiHtml5,
-  SiJavascript,
-  SiKubernetes,
-  SiLinux,
-  SiMongodb,
-  SiMysql,
-  SiNestjs,
-  SiNextdotjs,
-  SiNodedotjs,
-  SiPhp,
-  SiPostgresql,
-  SiPostman,
-  SiPython,
-  SiReact,
-  SiRedis,
-  SiSupabase,
-  SiTailwindcss,
-  SiTypescript,
-  SiVite,
-} from 'react-icons/si';
 
-type SkillIcon = {
-  Icon: ComponentType<{ size?: number | string; style?: CSSProperties; 'aria-hidden'?: 'true' }>;
-  color: string;
-};
+type LucideIcon = ComponentType<{ size?: number | string; style?: CSSProperties; 'aria-hidden'?: 'true' }>;
+
+export type SkillIcon =
+  | { kind: 'image'; src: string; color: string }
+  | { kind: 'lucide'; Icon: LucideIcon; color: string };
 
 // Logos that are black by design follow the theme so they stay visible in dark mode.
 const themed = 'var(--foreground)';
 const accent = 'var(--accent)';
 
+const image = (file: string, color: string): SkillIcon => ({
+  kind: 'image',
+  src: `/images/skills/${file}.svg`,
+  color,
+});
+
+const lucide = (Icon: LucideIcon, color: string): SkillIcon => ({
+  kind: 'lucide',
+  Icon,
+  color,
+});
+
 // First match wins, so specific names come before the broader ones they contain.
 const skillIcons: Array<[RegExp, SkillIcon]> = [
-  [/\bnext(\.?js)?\b/, { Icon: SiNextdotjs, color: themed }],
-  [/\bnest(\.?js)?\b/, { Icon: SiNestjs, color: '#E0234E' }],
-  [/\bnode(\.?js)?\b/, { Icon: SiNodedotjs, color: '#5FA04E' }],
-  [/\bexpress(\.?js)?\b/, { Icon: SiExpress, color: themed }],
-  [/\breact\b/, { Icon: SiReact, color: '#149ECA' }],
-  [/tailwind/, { Icon: SiTailwindcss, color: '#06B6D4' }],
-  [/bootstrap/, { Icon: SiBootstrap, color: '#7952B3' }],
-  [/framer/, { Icon: SiFramer, color: '#0055FF' }],
-  [/\bvite\b/, { Icon: SiVite, color: '#8B5CF6' }],
-  [/typescript/, { Icon: SiTypescript, color: '#3178C6' }],
-  [/javascript/, { Icon: SiJavascript, color: '#F0C419' }],
-  [/\bhtml5?\b/, { Icon: SiHtml5, color: '#E34F26' }],
-  [/\bcss3?\b/, { Icon: FaCss3Alt, color: '#1572B6' }],
-  [/django/, { Icon: SiDjango, color: '#44B78B' }],
-  [/fastapi/, { Icon: SiFastapi, color: '#009688' }],
-  [/flask/, { Icon: SiFlask, color: themed }],
-  [/graphql/, { Icon: SiGraphql, color: '#E10098' }],
-  [/postman/, { Icon: SiPostman, color: '#FF6C37' }],
-  [/postgres/, { Icon: SiPostgresql, color: '#4169E1' }],
-  [/mysql/, { Icon: SiMysql, color: '#4479A1' }],
-  [/mongo/, { Icon: SiMongodb, color: '#47A248' }],
-  [/redis/, { Icon: SiRedis, color: '#FF4438' }],
-  [/supabase/, { Icon: SiSupabase, color: '#3FCF8E' }],
-  [/firebase/, { Icon: SiFirebase, color: '#DD2C00' }],
-  [/python/, { Icon: SiPython, color: '#3776AB' }],
-  [/\bgo\b|\bgolang\b/, { Icon: SiGo, color: '#00ADD8' }],
-  [/\bjava\b/, { Icon: FaJava, color: '#E76F00' }],
-  [/c\+\+|\bcpp\b/, { Icon: SiCplusplus, color: '#659AD2' }],
-  [/\bphp\b/, { Icon: SiPhp, color: '#777BB4' }],
-  [/flutter/, { Icon: SiFlutter, color: '#02569B' }],
-  [/docker/, { Icon: SiDocker, color: '#2496ED' }],
-  [/kubernetes|\bk8s\b/, { Icon: SiKubernetes, color: '#326CE5' }],
-  [/github/, { Icon: SiGithub, color: themed }],
-  [/\bgit\b/, { Icon: SiGit, color: '#F05032' }],
-  [/\baws\b|amazon web services/, { Icon: FaAws, color: '#FF9900' }],
-  [/figma/, { Icon: SiFigma, color: '#F24E1E' }],
-  [/linux/, { Icon: SiLinux, color: themed }],
+  [/\bnext(\.?js)?\b/, image('nextdotjs', themed)],
+  [/\bnest(\.?js)?\b/, image('nestjs', '#E0234E')],
+  [/\bnode(\.?js)?\b/, image('nodedotjs', '#5FA04E')],
+  [/\bexpress(\.?js)?\b/, image('express', themed)],
+  [/\breact\b/, image('react', '#149ECA')],
+  [/tailwind/, image('tailwindcss', '#06B6D4')],
+  [/bootstrap/, image('bootstrap', '#7952B3')],
+  [/framer/, image('framer', '#0055FF')],
+  [/\bvite\b/, image('vite', '#8B5CF6')],
+  [/typescript/, image('typescript', '#3178C6')],
+  [/javascript/, image('javascript', '#F0C419')],
+  [/\bhtml5?\b/, image('html5', '#E34F26')],
+  [/\bcss3?\b/, image('css3', '#1572B6')],
+  [/django/, image('django', '#44B78B')],
+  [/fastapi/, image('fastapi', '#009688')],
+  [/flask/, image('flask', themed)],
+  [/graphql/, image('graphql', '#E10098')],
+  [/postman/, image('postman', '#FF6C37')],
+  [/postgres/, image('postgresql', '#4169E1')],
+  [/mysql/, image('mysql', '#4479A1')],
+  [/mongo/, image('mongodb', '#47A248')],
+  [/redis/, image('redis', '#FF4438')],
+  [/supabase/, image('supabase', '#3FCF8E')],
+  [/firebase/, image('firebase', '#DD2C00')],
+  [/python/, image('python', '#3776AB')],
+  [/\bgo\b|\bgolang\b/, image('go', '#00ADD8')],
+  [/\bjava\b/, image('java', '#E76F00')],
+  [/c\+\+|\bcpp\b/, image('cplusplus', '#659AD2')],
+  [/\bphp\b/, image('php', '#777BB4')],
+  [/flutter/, image('flutter', '#02569B')],
+  [/docker/, image('docker', '#2496ED')],
+  [/kubernetes|\bk8s\b/, image('kubernetes', '#326CE5')],
+  [/github/, image('github', themed)],
+  [/\bgit\b/, image('git', '#F05032')],
+  [/\baws\b|amazon web services/, image('aws', '#FF9900')],
+  [/figma/, image('figma', '#F24E1E')],
+  [/linux/, image('linux', themed)],
   // Concepts rather than products: no logo exists, so use a descriptive icon.
-  [/\b(llm|rag|chatbot|prompt)\b/, { Icon: Bot, color: accent }],
-  [/\b(ai|ml)\b|machine learning|deep learning/, { Icon: BrainCircuit, color: accent }],
-  [/\bauth|\bjwt\b/, { Icon: KeyRound, color: accent }],
-  [/web application testing/, { Icon: ScanSearch, color: accent }],
-  [/network penetration|penetration testing/, { Icon: Network, color: accent }],
-  [/security|cyber|encryption/, { Icon: ShieldCheck, color: accent }],
-  [/\b(rest|restful|apis?)\b/, { Icon: Webhook, color: accent }],
-  [/\bsql|nosql|database/, { Icon: Database, color: accent }],
+  [/\b(llm|rag|chatbot|prompt)\b/, lucide(Bot, accent)],
+  [/\b(ai|ml)\b|machine learning|deep learning/, lucide(BrainCircuit, accent)],
+  [/\bauth|\bjwt\b/, lucide(KeyRound, accent)],
+  [/web application testing/, lucide(ScanSearch, accent)],
+  [/network penetration|penetration testing/, lucide(Network, accent)],
+  [/security|cyber|encryption/, lucide(ShieldCheck, accent)],
+  [/\b(rest|restful|apis?)\b/, lucide(Webhook, accent)],
+  [/\bsql|nosql|database/, lucide(Database, accent)],
 ];
 
-const defaultIcon: SkillIcon = { Icon: Code2, color: accent };
+const defaultIcon: SkillIcon = lucide(Code2, accent);
 
 export function getSkillIcon(name: string): SkillIcon {
   const normalized = name.toLowerCase();

@@ -81,13 +81,38 @@ function splitCombinedSkills(skill: SkillItem): SkillItem[] {
     : [skill];
 }
 
-function SkillIcon({ name }: { name: string }) {
-  const { Icon, color } = getSkillIcon(name);
+function SkillGlyph({ name }: { name: string }) {
+  const icon = getSkillIcon(name);
 
+  if (icon.kind === 'image') {
+    return (
+      <span
+        aria-hidden="true"
+        className="block h-8 w-8"
+        style={{
+          backgroundColor: icon.color,
+          maskImage: `url(${icon.src})`,
+          WebkitMaskImage: `url(${icon.src})`,
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+          maskPosition: 'center',
+          WebkitMaskPosition: 'center',
+          maskSize: 'contain',
+          WebkitMaskSize: 'contain',
+        }}
+      />
+    );
+  }
+
+  const { Icon, color } = icon;
+  return <Icon size={32} style={{ color }} aria-hidden="true" />;
+}
+
+function SkillIcon({ name }: { name: string }) {
   return (
     <li className="group relative flex flex-col items-center gap-1.5">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 smooth-transition group-hover:-translate-y-1 group-hover:border-accent/50 motion-reduce:transform-none">
-        <Icon size={32} style={{ color }} aria-hidden="true" />
+        <SkillGlyph name={name} />
       </div>
       {/* Tooltip with a mouse; always-visible caption on touch screens, which cannot hover. */}
       <span className="pointer-events-none absolute -top-9 z-10 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:static pointer-coarse:w-16 pointer-coarse:whitespace-normal pointer-coarse:bg-transparent pointer-coarse:p-0 pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-tight pointer-coarse:text-muted-foreground pointer-coarse:opacity-100">
