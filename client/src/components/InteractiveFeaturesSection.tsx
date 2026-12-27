@@ -4,7 +4,7 @@ import { AIChatBox, type Message } from '@/components/AIChatBox';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
-import { Brain, Loader2, Sparkles, Upload } from 'lucide-react';
+import { Brain, FlaskConical, Loader2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import SectionHeading from '@/components/SectionHeading';
 
@@ -239,7 +239,7 @@ export default function InteractiveFeaturesSection() {
       <div className="space-y-16">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground">
-            <Sparkles size={14} className="text-accent" />
+            <FlaskConical size={14} className="text-accent" />
             Interactive portfolio tools
           </div>
           <SectionHeading title="Interactive" muted="lab.">

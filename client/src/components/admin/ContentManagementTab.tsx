@@ -542,6 +542,9 @@ export default function ContentManagementTab() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-semibold">{project.title}</h4>
                       <Badge className="bg-white/10 text-foreground">{project.category}</Badge>
+                      {project.githubPrivate && (
+                        <Badge className="bg-amber-400/15 text-amber-200">Private repo</Badge>
+                      )}
                       <span className="text-xs text-muted-foreground">Order {project.order ?? 0}</span>
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2">{project.description}</p>

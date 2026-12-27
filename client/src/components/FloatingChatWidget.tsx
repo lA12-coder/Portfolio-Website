@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Sparkles, X } from 'lucide-react';
+import { Bot, MessageCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Message } from '@/components/AIChatBox';
 import { Button } from '@/components/ui/button';
@@ -122,7 +122,7 @@ export default function FloatingChatWidget() {
         className="h-14 w-14 rounded-full bg-accent text-accent-foreground shadow-xl shadow-black/25 hover:bg-accent/90"
         aria-label={isOpen ? 'Close AI chat' : 'Open AI chat'}
       >
-        {isOpen ? <Sparkles size={23} /> : <MessageCircle size={23} />}
+        {isOpen ? <X size={23} /> : <MessageCircle size={23} />}
       </Button>
     </div>
   );

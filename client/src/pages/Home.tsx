@@ -3,7 +3,7 @@ import PortfolioLayout from '@/components/PortfolioLayout';
 import { portfolioNavGroups } from '@/components/SideDock';
 import HeroSection from '@/components/HeroSection';
 import AboutSection from '@/components/AboutSection';
-import SkillsSection, { SecuritySkillsSection } from '@/components/SkillsSection';
+import SkillsSection from '@/components/SkillsSection';
 import ExperienceSection from '@/components/ExperienceSection';
 import PortfolioSection from '@/components/PortfolioSection';
 import CertificationsSection from '@/components/CertificationsSection';
@@ -96,7 +96,6 @@ export default function Home() {
       <HeroSection />
       <AboutSection />
       <SkillsSection />
-      <SecuritySkillsSection />
       <ExperienceSection />
       <CertificationsSection />
       <ResumeSection />

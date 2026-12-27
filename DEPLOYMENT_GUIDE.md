@@ -107,6 +107,8 @@ FIREBASE_PRIVATE_KEY
 FIREBASE_SERVICE_ACCOUNT_JSON
 FIREBASE_CLIENT_EMAIL
 DATABASE_URL
+GOOGLE_SERVICE_ACCOUNT_JSON
+GOOGLE_SHEETS_PRIVATE_KEY
 JWT_SECRET
 GOOGLE_CLIENT_SECRET
 GROQ_API_KEY
@@ -205,6 +207,15 @@ Backend-only production flag:
 ```txt
 SERVE_STATIC_FRONTEND=false
 ```
+
+Google Sheets backup, used when Neon is unavailable:
+
+```txt
+GOOGLE_SERVICE_ACCOUNT_JSON={"client_email":"...","private_key":"..."}
+GOOGLE_SHEETS_SPREADSHEET_ID=your-private-spreadsheet-id
+```
+
+You can set `GOOGLE_SHEETS_CLIENT_EMAIL` and `GOOGLE_SHEETS_PRIVATE_KEY` instead of the JSON blob. Share the spreadsheet with the service-account email as Editor, keep it private, and do not add these values on Vercel.
 
 Do not set `NODE_ENV` manually unless the platform requires it. The `start:backend` script already runs the server in production mode.
 
@@ -431,6 +442,8 @@ FIREBASE_PRIVATE_KEY
 FIREBASE_SERVICE_ACCOUNT_JSON
 FIREBASE_CLIENT_EMAIL
 DATABASE_URL
+GOOGLE_SERVICE_ACCOUNT_JSON
+GOOGLE_SHEETS_PRIVATE_KEY
 JWT_SECRET
 GOOGLE_CLIENT_SECRET
 GROQ_API_KEY

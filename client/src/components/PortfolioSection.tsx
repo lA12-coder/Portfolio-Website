@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
-import { ExternalLink, Github } from 'lucide-react';
+import { ExternalLink, Github, Lock } from 'lucide-react';
 import SectionHeading from '@/components/SectionHeading';
 import { practiceTracks, type PracticeTrack } from '@/lib/practiceTrack';
 
@@ -169,6 +169,12 @@ export default function PortfolioSection() {
                         {track}
                       </span>
                     ))}
+                    {project.githubPrivate && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-800 dark:text-amber-200">
+                        <Lock size={12} />
+                        Private repo
+                      </span>
+                    )}
                   </div>
                   <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-accent smooth-transition">
                     {project.title}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useIsFetching, useIsMutating } from '@tanstack/react-query';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Layers, Loader2 } from 'lucide-react';
 
 const splashSeenKey = 'lidet-splash-seen';
 
@@ -50,7 +50,7 @@ export function SplashScreen() {
     >
       <div className="relative flex w-full max-w-sm flex-col items-center px-6 text-center">
         <div className="mb-7 flex h-16 w-16 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 shadow-2xl shadow-black/20">
-          <Sparkles className="h-8 w-8 animate-pulse text-accent" />
+          <Layers className="h-8 w-8 animate-pulse text-accent" />
         </div>
         <p className="text-xs font-semibold uppercase tracking-[0.28em] text-accent">Lidet Admassu</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground">Portfolio Loading</h1>

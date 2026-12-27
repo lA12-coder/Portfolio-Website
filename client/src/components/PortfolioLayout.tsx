@@ -13,8 +13,7 @@ const ThreeMesh = React.lazy(() => import('@/components/ThreeMesh'));
 const groupVisuals: Record<string, { mode: VisualMode; color: string }> = {
   home: { mode: 'origin', color: '#fb923c' },
   about: { mode: 'craft', color: '#f472b6' },
-  development: { mode: 'systems', color: '#22d3ee' },
-  security: { mode: 'ai', color: '#a78bfa' },
+  skills: { mode: 'systems', color: '#22d3ee' },
   career: { mode: 'ai', color: '#a78bfa' },
   work: { mode: 'systems', color: '#22d3ee' },
   blog: { mode: 'origin', color: '#fb923c' },

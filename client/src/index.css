@@ -179,6 +179,23 @@
     @apply transition-all duration-300 ease-out;
   }
 
+  .dock-tab {
+    z-index: var(--dock-z, 1);
+    transform: translate3d(calc(var(--dock-wave, 0) * 1px), calc(var(--dock-wave, 0) * -0.7px), 0)
+      scale(var(--dock-scale, 1));
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms ease,
+      color 200ms ease;
+    transition-delay: var(--dock-delay, 0ms), 0ms, 0ms;
+  }
+
+  @media (min-width: 1024px) {
+    .dock-tab {
+      transform: translate3d(calc(var(--dock-wave, 0) * 1px), 0, 0) scale(var(--dock-scale, 1));
+    }
+  }
+
   .portfolio-section {
     @apply mx-auto w-full max-w-6xl px-6 py-20 md:px-12 md:py-28;
   }
@@ -316,5 +333,170 @@ html:not(.dark) .rounded-lg.border {
 
   .smooth-transition {
     transition: none;
+  }
+}
+
+.skill-tree-orb {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow:
+    0 0 6px color-mix(in oklch, var(--accent) 90%, white),
+    0 0 16px color-mix(in oklch, var(--accent) 70%, transparent),
+    0 0 28px color-mix(in oklch, var(--accent) 40%, transparent);
+  transform: translate(-50%, -50%);
+  animation: skill-tree-travel 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.skill-tree-orb-sm {
+  width: 5px;
+  height: 5px;
+}
+
+.skill-tree-orb-start {
+  left: 0;
+}
+
+.skill-tree-orb-reverse {
+  animation-direction: reverse;
+}
+
+@keyframes skill-tree-travel {
+  0%,
+  100% {
+    top: 0%;
+    opacity: 0.25;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    top: 100%;
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-tree-orb {
+    animation: none;
+    top: 50%;
+    opacity: 0.7;
+  }
+
+  .dock-tab {
+    transform: none;
+    transition: none;
+  }
+}
+
+html.theme-animating,
+html.theme-animating body,
+html.theme-animating body * {
+  transition: none !important;
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-image-pair(root) {
+  isolation: isolate;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  height: 100%;
+  overflow: clip;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2147483646;
+  animation: theme-reveal 0.9s ease-in-out both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-reveal-radius, 150vmax) at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%));
+  }
+}
+
+.theme-reveal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  animation: theme-overlay-reveal 0.9s ease-in-out both;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+    transparent 0,
+    #000 1px
+  );
+  mask-image: radial-gradient(
+    circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+    transparent 0,
+    #000 1px
+  );
+}
+
+@keyframes theme-overlay-reveal {
+  from {
+    -webkit-mask-image: radial-gradient(
+      circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+      transparent 0,
+      #000 1px
+    );
+    mask-image: radial-gradient(
+      circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+      transparent 0,
+      #000 1px
+    );
+  }
+  to {
+    -webkit-mask-image: radial-gradient(
+      circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+      transparent var(--theme-reveal-radius, 150vmax),
+      #000 calc(var(--theme-reveal-radius, 150vmax) + 1px)
+    );
+    mask-image: radial-gradient(
+      circle at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%),
+      transparent var(--theme-reveal-radius, 150vmax),
+      #000 calc(var(--theme-reveal-radius, 150vmax) + 1px)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-animating,
+  html.theme-animating body,
+  html.theme-animating body * {
+    transition: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+    clip-path: none !important;
+  }
+
+  .theme-reveal-overlay {
+    display: none;
   }
 }

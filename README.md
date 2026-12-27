@@ -9,6 +9,7 @@ Personal site for **Lidet Admassu**, a software engineer and penetration tester 
 - Contact form, testimonials/feedback, and newsletter signup
 - Floating AI chat with embedding search (Groq + Hugging Face)
 - Resume download and a job-description match analyzer
+- Google Sheets backup of portfolio data, resume PDF, and uploaded images, used automatically if Neon is unavailable
 - Dark/light theme, SEO tags, sitemap, and `robots.txt`
 
 ## Stack
@@ -72,6 +73,19 @@ Optional:
 - `GROQ_API_KEY` and `HUGGINGFACE_API_KEY` — AI chat / RAG
 - SMTP variables — contact and newsletter email
 - `POSTGRES_URL` — only if you are migrating old Postgres data
+- Google Sheets backup variables — keep a private copy of the database and serve from it if Neon is down
+
+### Google Sheets backup
+
+The backend can copy every database table, including the resume PDF and image data URLs, into a private Google Sheet. If Neon is unavailable, the API reads and writes that sheet instead. When Neon comes back, pending sheet writes are restored first, then the sheet is refreshed.
+
+1. In Google Cloud, enable the Google Sheets API and Google Drive API.
+2. Create a service account and download its JSON key.
+3. Put either the full JSON in `GOOGLE_SERVICE_ACCOUNT_JSON`, or set `GOOGLE_SHEETS_CLIENT_EMAIL` and `GOOGLE_SHEETS_PRIVATE_KEY`.
+4. Run `pnpm run backup:sheets`. If `GOOGLE_SHEETS_SPREADSHEET_ID` is empty, the script creates a spreadsheet and shares it with `ADMIN_GOOGLE_EMAIL`.
+5. Copy the printed spreadsheet ID into `GOOGLE_SHEETS_SPREADSHEET_ID` on the Render backend.
+
+Keep the spreadsheet private. It contains contact messages, newsletter emails, and chat logs.
 
 ## Scripts
 
@@ -83,6 +97,7 @@ pnpm run build        # client + server production build
 pnpm start            # run the production server (serves the SPA)
 pnpm run db:push      # verify the Firebase connection
 pnpm run db:migrate   # copy Postgres data into Firestore
+pnpm run backup:sheets # copy Neon data into the Google Sheets backup
 ```
 
 ### Postgres → Firebase (optional)

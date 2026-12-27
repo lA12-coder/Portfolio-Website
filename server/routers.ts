@@ -71,6 +71,7 @@ import {
 import { notifyNewsletterSubscribers, notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { cached, invalidateCache } from "./_core/cache";
+import { withGithubVisibility } from "./githubRepo";
 import {
   chunkText,
   generateChunkId,
@@ -405,7 +406,7 @@ export const appRouter = router({
 
   portfolio: router({
     getProjects: publicProcedure.query(async () => {
-      return cached("portfolio:projects", 300, getProjects);
+      return cached("portfolio:projects:visibility", 300, async () => withGithubVisibility(await getProjects()));
     }),
     getSkills: publicProcedure.query(async () => {
       return cached("portfolio:skills", 300, getSkills);
@@ -649,7 +650,7 @@ export const appRouter = router({
   }),
   admin: router({
     getProjects: adminProcedure.query(async () => {
-      return getProjects();
+      return withGithubVisibility(await getProjects());
     }),
     createProject: adminProcedure
       .input(projectInputSchema)

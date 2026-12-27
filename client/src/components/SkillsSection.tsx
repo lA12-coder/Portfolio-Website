@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Code2, GitBranch, ShieldCheck } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { getSkillIcon, preloadSkillIcons } from '@/lib/skillIcons';
 import SectionHeading from '@/components/SectionHeading';
@@ -74,11 +75,44 @@ function normalizeSkillCategory(skill: SkillItem): SkillCategory {
   return 'Tools';
 }
 
-// "HTML/CSS" is stored as one skill but has two logos.
 function splitCombinedSkills(skill: SkillItem): SkillItem[] {
   return /^html\s*(\/|&|and)\s*css$/i.test(skill.name.trim())
     ? [{ ...skill, name: 'HTML' }, { ...skill, name: 'CSS' }]
     : [skill];
+}
+
+function groupSkills(categories: readonly SkillCategory[], skills: SkillItem[]) {
+  return categories
+    .map((category) => ({
+      category,
+      label: skillCategoryLabels[category],
+      skills: skills.filter((skill) => normalizeSkillCategory(skill) === category).flatMap(splitCombinedSkills),
+    }))
+    .filter((group) => group.skills.length > 0);
+}
+
+function TreeOrb({
+  delay = '0s',
+  duration = '4.4s',
+  reverse = false,
+  size = 'md',
+  edge = 'center',
+}: {
+  delay?: string;
+  duration?: string;
+  reverse?: boolean;
+  size?: 'sm' | 'md';
+  edge?: 'center' | 'start';
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`skill-tree-orb ${size === 'sm' ? 'skill-tree-orb-sm' : ''} ${
+        edge === 'start' ? 'skill-tree-orb-start' : ''
+      } ${reverse ? 'skill-tree-orb-reverse' : ''}`}
+      style={{ animationDelay: delay, animationDuration: duration }}
+    />
+  );
 }
 
 function SkillGlyph({ name }: { name: string }) {
@@ -88,7 +122,7 @@ function SkillGlyph({ name }: { name: string }) {
     return (
       <span
         aria-hidden="true"
-        className="block h-8 w-8"
+        className="block h-5 w-5"
         style={{
           backgroundColor: icon.color,
           maskImage: `url(${icon.src})`,
@@ -105,20 +139,138 @@ function SkillGlyph({ name }: { name: string }) {
   }
 
   const { Icon, color } = icon;
-  return <Icon size={32} style={{ color }} aria-hidden="true" />;
+  return <Icon size={18} style={{ color }} aria-hidden="true" />;
 }
 
-function SkillIcon({ name }: { name: string }) {
+function SkillLeaf({ name, index, visible }: { name: string; index: number; visible: boolean }) {
   return (
-    <li className="group relative flex flex-col items-center gap-1.5">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 smooth-transition group-hover:-translate-y-1 group-hover:border-accent/50 motion-reduce:transform-none">
+    <li
+      className={`skill-tree-leaf group relative flex items-center gap-2 rounded-full border border-foreground/10 bg-background/80 px-2.5 py-1.5 text-sm text-foreground/90 shadow-sm shadow-black/5 backdrop-blur-sm transition duration-500 hover:-translate-y-0.5 hover:border-accent/45 hover:bg-background motion-reduce:transform-none motion-reduce:transition-none ${
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+      }`}
+      style={{ transitionDelay: visible ? `${220 + index * 40}ms` : '0ms' }}
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground/[0.05] transition duration-300 group-hover:bg-accent/10 motion-reduce:transition-none">
         <SkillGlyph name={name} />
-      </div>
-      {/* Tooltip with a mouse; always-visible caption on touch screens, which cannot hover. */}
-      <span className="pointer-events-none absolute -top-9 z-10 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:static pointer-coarse:w-16 pointer-coarse:whitespace-normal pointer-coarse:bg-transparent pointer-coarse:p-0 pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-tight pointer-coarse:text-muted-foreground pointer-coarse:opacity-100">
-        {name}
       </span>
+      <span>{name}</span>
     </li>
+  );
+}
+
+function CategoryNode({
+  label,
+  skills,
+  index,
+  visible,
+}: {
+  label: string;
+  skills: SkillItem[];
+  index: number;
+  visible: boolean;
+}) {
+  return (
+    <div
+      className={`skill-tree-category relative pl-8 transition duration-500 motion-reduce:transform-none motion-reduce:transition-none ${
+        visible ? 'translate-x-0 opacity-100' : 'translate-x-3 opacity-0'
+      }`}
+      style={{ transitionDelay: visible ? `${140 + index * 90}ms` : '0ms' }}
+    >
+      <span
+        className={`absolute left-0 top-[0.95rem] h-px origin-left bg-foreground/40 transition duration-500 motion-reduce:transition-none ${
+          visible ? 'w-7 scale-x-100' : 'w-7 scale-x-0'
+        }`}
+        aria-hidden="true"
+      />
+      <span
+        className={`absolute left-[1.7rem] top-[0.7rem] h-2 w-2 rounded-full border border-accent/50 bg-background transition duration-500 motion-reduce:transition-none ${
+          visible ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+        }`}
+        aria-hidden="true"
+      />
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </div>
+      <ul className="relative ml-3 flex flex-wrap gap-2 border-l border-foreground/20 pl-4">
+        {visible && (
+          <TreeOrb delay={`${0.4 + index * 0.35}s`} duration={`${3.8 + index * 0.25}s`} reverse={index % 2 === 1} size="sm" edge="start" />
+        )}
+        {skills.map((skill, skillIndex) => (
+          <SkillLeaf key={skill.name} name={skill.name} index={index * 4 + skillIndex} visible={visible} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SkillBranch({
+  title,
+  icon: Icon,
+  groups,
+  visible,
+  delayMs,
+}: {
+  title: string;
+  icon: typeof Code2;
+  groups: ReturnType<typeof groupSkills>;
+  visible: boolean;
+  delayMs: number;
+}) {
+  if (groups.length === 0) return null;
+
+  return (
+    <div
+      className={`relative transition duration-700 motion-reduce:transform-none motion-reduce:transition-none ${
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+      }`}
+      style={{ transitionDelay: visible ? `${delayMs}ms` : '0ms' }}
+    >
+      <div className="mb-2 flex items-center gap-3 lg:justify-center">
+        <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-foreground/10 bg-background text-accent shadow-sm">
+          <Icon size={20} strokeWidth={1.75} />
+        </span>
+        <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+      </div>
+
+      <div className="relative mb-6 hidden h-8 lg:block" aria-hidden="true">
+        <span
+          className={`absolute left-1/2 top-0 h-4 w-px origin-top -translate-x-1/2 bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+            visible ? 'scale-y-100' : 'scale-y-0'
+          }`}
+        />
+        <span
+          className={`absolute left-0 top-4 h-px origin-right bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+            visible ? 'right-1/2 scale-x-100' : 'right-1/2 scale-x-0'
+          }`}
+        />
+        <span className="absolute left-0 top-4 h-4 w-3 -translate-x-1/2">
+          <span
+            className={`absolute left-1/2 top-0 h-4 w-px origin-top -translate-x-1/2 bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+              visible ? 'scale-y-100' : 'scale-y-0'
+            }`}
+          />
+          {visible && <TreeOrb delay="0.8s" duration="2.6s" reverse size="sm" />}
+        </span>
+      </div>
+
+      <div className="relative space-y-8 border-l border-foreground/30 pl-1">
+        {visible && (
+          <>
+            <TreeOrb delay="0.15s" duration="5.6s" edge="start" />
+            <TreeOrb delay="1.8s" duration="6.4s" reverse size="sm" edge="start" />
+          </>
+        )}
+        {groups.map((group, index) => (
+          <CategoryNode
+            key={group.category}
+            label={group.label}
+            skills={group.skills}
+            index={index}
+            visible={visible}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -129,74 +281,163 @@ function useSkills() {
     preloadSkillIcons();
   }, []);
 
-  return {
-    skills: dbSkills && dbSkills.length > 0 ? dbSkills : fallbackSkills,
-  };
-}
+  const skills = dbSkills && dbSkills.length > 0 ? dbSkills : fallbackSkills;
+  const securitySkills = skills.filter((skill) => normalizeSkillCategory(skill) === 'CyberSecurity');
 
-function SkillGroups({ categories, skills }: { categories: readonly SkillCategory[]; skills: SkillItem[] }) {
-  const groupedSkills = categories
-    .map((category) => ({
-      category,
-      skills: skills.filter((skill) => normalizeSkillCategory(skill) === category).flatMap(splitCombinedSkills),
-    }))
-    .filter((group) => group.skills.length > 0);
-
-  if (groupedSkills.length === 0) {
-    return (
-      <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground">
-        No skills yet.
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
-      {groupedSkills.map((group) => (
-        <div key={group.category} className="space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {skillCategoryLabels[group.category]}
-          </h3>
-          <ul className="flex flex-wrap gap-4">
-            {group.skills.map((skill) => (
-              <SkillIcon key={skill.name} name={skill.name} />
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
+  return securitySkills.length > 0
+    ? skills
+    : [...skills, ...fallbackSkills.filter((skill) => skill.category === 'CyberSecurity')];
 }
 
 export default function SkillsSection() {
-  const { skills } = useSkills();
+  const skills = useSkills();
+  const treeRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  const developmentGroups = useMemo(() => groupSkills(developmentCategories, skills), [skills]);
+  const securityGroups = useMemo(() => groupSkills(securityCategories, skills), [skills]);
+
+  useEffect(() => {
+    const node = treeRef.current;
+    if (!node) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="skills" className="portfolio-section">
-      <div className="space-y-16">
-        <SectionHeading title="Development" muted="skills.">
-          The languages, frameworks, and tools I use to design, build, and ship web applications and ERP systems.
+      <span id="security" className="sr-only">
+        Cybersecurity skills
+      </span>
+      <div className="space-y-12">
+        <SectionHeading title="Skills.">
+          A single map of the development and cybersecurity skills I use to design, ship, and protect software.
         </SectionHeading>
-        <SkillGroups categories={developmentCategories} skills={skills} />
-      </div>
-    </section>
-  );
-}
 
-export function SecuritySkillsSection() {
-  const { skills } = useSkills();
-  const securitySkills = skills.filter((skill) => normalizeSkillCategory(skill) === 'CyberSecurity');
-  const visibleSkills = securitySkills.length > 0
-    ? skills
-    : [...skills, ...fallbackSkills.filter((skill) => skill.category === 'CyberSecurity')];
+        {developmentGroups.length === 0 && securityGroups.length === 0 ? (
+          <div className="rounded-lg border border-white/10 bg-white/5 p-8 text-center text-muted-foreground">
+            No skills yet.
+          </div>
+        ) : (
+          <div
+            ref={treeRef}
+            className="relative overflow-hidden rounded-[2rem] border border-foreground/10 bg-background/55 p-6 shadow-[0_30px_80px_-48px_rgba(0,0,0,0.45)] backdrop-blur-md md:p-10"
+          >
+            <div
+              className="pointer-events-none absolute inset-x-10 top-24 h-40 rounded-full bg-accent/10 blur-3xl"
+              aria-hidden="true"
+            />
 
-  return (
-    <section id="security" className="portfolio-section">
-      <div className="space-y-16">
-        <SectionHeading title="Cybersecurity" muted="skills.">
-          How I protect the applications I build, with a focus on web security and secure authentication.
-        </SectionHeading>
-        <SkillGroups categories={securityCategories} skills={visibleSkills} />
+            <div className="relative mb-2 flex flex-col items-center">
+              <div
+                className={`relative z-10 flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-4 py-2 text-sm font-semibold tracking-wide text-foreground shadow-[0_0_24px_-12px_oklch(0.78_0.14_70)] transition duration-500 motion-reduce:transition-none ${
+                  visible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
+                }`}
+              >
+                <GitBranch size={16} className="text-accent" />
+                Skills
+              </div>
+              <span className="relative flex h-8 w-3 justify-center" aria-hidden="true">
+                <span
+                  className={`h-8 w-px origin-top bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                    visible ? 'scale-y-100' : 'scale-y-0'
+                  }`}
+                />
+                {visible && <TreeOrb delay="0s" duration="2.4s" />}
+              </span>
+
+              <div className="relative h-8 w-full lg:hidden" aria-hidden="true">
+                <span
+                  className={`absolute left-0 right-1/2 top-0 h-px origin-right bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                    visible ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+                <span className="absolute left-0 top-0 h-8 w-3 -translate-x-1/2">
+                  <span
+                    className={`absolute left-1/2 top-0 h-8 w-px origin-top -translate-x-1/2 bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                      visible ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
+                  {visible && <TreeOrb delay="0.4s" duration="2.8s" reverse size="sm" />}
+                </span>
+              </div>
+
+              <div className="relative hidden h-8 w-full lg:block" aria-hidden="true">
+                <span
+                  className={`absolute top-0 h-px origin-center bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                    visible ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                  style={{ left: 'calc((100% - 3rem) / 4)', right: 'calc((100% - 3rem) / 4)' }}
+                />
+                <span
+                  className="absolute top-0 h-8 w-3 -translate-x-1/2"
+                  style={{ left: 'calc((100% - 3rem) / 4)' }}
+                >
+                  <span
+                    className={`absolute left-1/2 top-0 h-8 w-px origin-top -translate-x-1/2 bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                      visible ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
+                  {visible && <TreeOrb delay="0.5s" duration="2.8s" />}
+                </span>
+                <span
+                  className="absolute top-0 h-8 w-3 translate-x-1/2"
+                  style={{ right: 'calc((100% - 3rem) / 4)' }}
+                >
+                  <span
+                    className={`absolute left-1/2 top-0 h-8 w-px origin-top -translate-x-1/2 bg-foreground/40 transition duration-700 motion-reduce:transition-none ${
+                      visible ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
+                  {visible && <TreeOrb delay="1.1s" duration="3.1s" reverse />}
+                </span>
+              </div>
+            </div>
+
+            <div className="relative grid gap-0 lg:grid-cols-2 lg:gap-12">
+              <SkillBranch
+                title="Development"
+                icon={Code2}
+                groups={developmentGroups}
+                visible={visible}
+                delayMs={90}
+              />
+              <div id="security-branch" className="relative pt-10 lg:pt-0">
+                <span className="absolute left-0 top-0 h-10 w-3 -translate-x-1/2 lg:hidden" aria-hidden="true">
+                  <span
+                    className={`absolute left-1/2 top-0 h-10 w-px -translate-x-1/2 bg-foreground/35 ${
+                      visible ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                  {visible && <TreeOrb delay="1.4s" duration="3.2s" size="sm" />}
+                </span>
+                <SkillBranch
+                  title="Cybersecurity"
+                  icon={ShieldCheck}
+                  groups={securityGroups}
+                  visible={visible}
+                  delayMs={180}
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

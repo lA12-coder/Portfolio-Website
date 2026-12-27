@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, Github, Linkedin, Mail, MapPin, Send, Sparkles } from 'lucide-react';
+import { ArrowDown, BadgeCheck, Github, Linkedin, Mail, MapPin, Send } from 'lucide-react';
 
 const socialLinks = [
   { label: 'GitHub', href: 'https://github.com/lA12-coder', icon: <Github size={18} /> },
@@ -92,7 +92,7 @@ export default function HeroSection() {
               Addis Ababa, Ethiopia
             </p>
             <p className="flex items-center gap-2">
-              <Sparkles size={15} className="text-accent" />
+              <BadgeCheck size={15} className="text-accent" />
               Available for projects
             </p>
           </div>

@@ -13,7 +13,9 @@ import { registerSecurityHeaders } from "./security";
 import { registerSeoRoutes } from "./seo";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
-import { ensureDbReady } from "../db";
+import { ensureDbReady, pingDatabase } from "../db";
+import { sheetsFallbackEnabled } from "../sheetsStore";
+import { startSheetsBackupLoop } from "../sheetsBackup";
 import { createContext } from "./context";
 
 setDefaultResultOrder("ipv4first");
@@ -34,8 +36,14 @@ export function createApiApp() {
   registerOAuthRoutes(app);
   registerProjectUploads(app);
   registerResumeRoutes(app);
-  app.get(["/api/health", "/health"], (_req, res) => {
-    res.json({ ok: true, service: "lidet-portfolio-api" });
+  app.get(["/api/health", "/health"], async (_req, res) => {
+    const database = await pingDatabase();
+    res.json({
+      ok: true,
+      service: "lidet-portfolio-api",
+      database: database ? "up" : "down",
+      sheetsFallback: sheetsFallbackEnabled(),
+    });
   });
   app.use("/api/trpc", trpcMiddleware);
   app.use("/trpc", trpcMiddleware);
@@ -89,6 +97,7 @@ async function startServer() {
         console.warn("[Database] Warmup failed:", error);
       });
     }
+    startSheetsBackupLoop();
   });
 }
 
