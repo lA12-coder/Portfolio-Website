@@ -7,7 +7,10 @@ import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
 import { apiUrl } from "./lib/api";
+import { preloadSkillIcons } from "./lib/skillIcons";
 import "./index.css";
+
+preloadSkillIcons();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,6 +20,7 @@ const queryClient = new QueryClient({
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,
       staleTime: 5 * 60 * 1000,
+      retry: 1,
     },
   },
 });
@@ -59,6 +63,7 @@ const trpcClient = trpc.createClient({
         return globalThis.fetch(input, {
           ...(init ?? {}),
           credentials: "include",
+          signal: init?.signal ?? AbortSignal.timeout(8000),
         });
       },
     }),

@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 
-import { getLatestResumeAsset } from "../db";
+import { getLatestResumeAssetFile } from "../db";
 
 function sendPdfBuffer(res: Response, buffer: Buffer, fileName: string, disposition: "inline" | "attachment") {
   res.setHeader("Content-Type", "application/pdf");
@@ -15,7 +15,7 @@ export function registerResumeRoutes(app: Express) {
   app.get("/api/resume/pdf", async (req: Request, res: Response) => {
     try {
       const disposition = req.query.download === "1" ? "attachment" : "inline";
-      const asset = await getLatestResumeAsset();
+      const asset = await getLatestResumeAssetFile();
 
       if (!asset) {
         res.status(404).json({ error: "Resume PDF not found." });

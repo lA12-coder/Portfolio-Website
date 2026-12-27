@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
-import net from "net";
+import net, { setDefaultAutoSelectFamily } from "net";
 import { setDefaultResultOrder } from "dns";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -13,9 +13,11 @@ import { registerSecurityHeaders } from "./security";
 import { registerSeoRoutes } from "./seo";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
+import { ensureDbReady } from "../db";
 import { createContext } from "./context";
 
 setDefaultResultOrder("ipv4first");
+setDefaultAutoSelectFamily(false);
 
 export function createApiApp() {
   const app = express();
@@ -82,6 +84,11 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    if (process.env.DATABASE_URL) {
+      void ensureDbReady().catch((error) => {
+        console.warn("[Database] Warmup failed:", error);
+      });
+    }
   });
 }
 

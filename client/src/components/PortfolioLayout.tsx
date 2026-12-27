@@ -34,7 +34,23 @@ export default function PortfolioLayout({ children }: PortfolioLayoutProps) {
   const visual = groupVisuals[activeGroup] ?? groupVisuals.home;
 
   useEffect(() => {
-    setWebglEnabled(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setWebglEnabled(true);
+    };
+
+    const canIdle = typeof window.requestIdleCallback === 'function';
+    const idleId = canIdle
+      ? window.requestIdleCallback(enable, { timeout: 1200 })
+      : window.setTimeout(enable, 300);
+
+    return () => {
+      cancelled = true;
+      if (canIdle) window.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
+    };
   }, []);
 
   useEffect(() => {

@@ -175,7 +175,8 @@ function vitePluginAnalyticsScript() {
   };
 }
 
-const isProductionBuild = process.env.npm_lifecycle_event === "build";
+// Vercel runs `pnpm run build:client`, so lifecycle name checks miss production builds.
+const isProductionBuild = process.argv.includes("build");
 const plugins = [
   react(),
   tailwindcss(),
@@ -199,14 +200,22 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
     cssCodeSplit: true,
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        // Keep the first paint free of the 3D background and other late chunks.
+        return deps.filter((dep) => !/(?:^|\/)(?:three|ThreeMesh)-/.test(dep));
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id: string) {
           if (!id.includes("node_modules")) return undefined;
-          if (id.includes("@react-three") || id.includes("/three/")) return "three";
+          if (id.includes("@react-three") || id.includes("/three/") || id.includes("\\three\\")) return "three";
           if (id.includes("@tanstack") || id.includes("@trpc") || id.includes("superjson")) return "api";
           if (id.includes("@radix-ui")) return "ui";
-          if (id.includes("react-dom") || id.includes("react")) return "react";
+          // Keep the critical React runtime small. A bare "react" match also pulled
+          // lucide-react and other UI libraries into the first-load chunk.
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "react";
           return undefined;
         },
       },

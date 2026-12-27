@@ -28,13 +28,17 @@ export function SplashScreen() {
       }, delay);
     };
 
-    if (document.readyState === 'complete') {
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
       finish();
       return;
     }
 
+    document.addEventListener('DOMContentLoaded', finish, { once: true });
     window.addEventListener('load', finish, { once: true });
-    return () => window.removeEventListener('load', finish);
+    return () => {
+      document.removeEventListener('DOMContentLoaded', finish);
+      window.removeEventListener('load', finish);
+    };
   }, [visible]);
 
   if (!visible) return null;
@@ -63,8 +67,19 @@ export function SplashScreen() {
 
 export function GlobalApiLoader() {
   const pendingRequests = useIsFetching() + useIsMutating();
+  const [visible, setVisible] = useState(false);
 
-  if (pendingRequests === 0) return null;
+  useEffect(() => {
+    if (pendingRequests === 0) {
+      setVisible(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setVisible(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [pendingRequests]);
+
+  if (!visible) return null;
 
   return (
     <div className="fixed right-5 top-5 z-[60] hidden items-center gap-2 rounded-lg border border-white/10 bg-background/90 px-3 py-2 text-xs font-medium text-muted-foreground shadow-lg shadow-black/20 backdrop-blur-md md:flex">

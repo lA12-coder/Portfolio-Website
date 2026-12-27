@@ -1,3 +1,7 @@
+import { lookup } from "node:dns/promises";
+import net from "node:net";
+
+net.setDefaultAutoSelectFamily(false);
 import { eq, desc, isNotNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -34,12 +38,99 @@ import { ENV } from "./_core/env";
 let _db: ReturnType<typeof drizzle> | null = null;
 let _client: ReturnType<typeof postgres> | null = null;
 
+function connectTcp(
+  host: string,
+  port: number,
+  timeoutMs: number,
+  onSocket?: (socket: net.Socket) => void,
+) {
+  return new Promise<net.Socket>((resolve, reject) => {
+    const socket = net.connect({ host, port, family: 4 });
+    onSocket?.(socket);
+    const timer = setTimeout(() => {
+      socket.destroy();
+      reject(new Error(`Database connect timed out for ${host}`));
+    }, timeoutMs);
+
+    socket.once("connect", () => {
+      clearTimeout(timer);
+      resolve(socket);
+    });
+    socket.once("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+async function connectFirstReachable(addresses: string[], port: number, timeoutMs: number) {
+  if (addresses.length === 0) {
+    throw new Error("No IPv4 addresses resolved for the database.");
+  }
+
+  const errors: Error[] = [];
+  const pending = new Set<net.Socket>();
+
+  return await new Promise<net.Socket>((resolve, reject) => {
+    let settled = false;
+    let remaining = addresses.length;
+
+    const failOne = (error: unknown) => {
+      errors.push(error instanceof Error ? error : new Error(String(error)));
+      remaining -= 1;
+      if (!settled && remaining === 0) {
+        settled = true;
+        reject(new AggregateError(errors, "Could not reach the database."));
+      }
+    };
+
+    for (const address of addresses) {
+      void connectTcp(address, port, timeoutMs, (socket) => pending.add(socket))
+        .then((socket) => {
+          pending.delete(socket);
+          if (settled) {
+            socket.destroy();
+            return;
+          }
+          settled = true;
+          for (const other of Array.from(pending)) other.destroy();
+          pending.clear();
+          resolve(socket);
+        })
+        .catch(failOne);
+    }
+  });
+}
+
+async function createDatabaseSocket() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is required to connect to Neon.");
+  }
+
+  const url = new URL(connectionString);
+  const port = Number(url.port || 5432);
+  const records = await lookup(url.hostname, { all: true, family: 4 });
+  const socket = await connectFirstReachable(
+    records.map((record) => record.address),
+    port,
+    2000,
+  );
+
+  // Keep the original hostname so TLS SNI still matches Neon after an IP connect.
+  Object.assign(socket, { host: url.hostname, port });
+  return socket;
+}
+
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
       _client = postgres(process.env.DATABASE_URL, {
         prepare: false,
-      });
+        connect_timeout: 8,
+        // postgres.js accepts a preconnected socket; the published types omit it.
+        socket: createDatabaseSocket,
+      } as Parameters<typeof postgres>[1]);
       _db = drizzle(_client);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
@@ -413,10 +504,31 @@ export async function getLatestResumeAsset() {
   const db = await getDb();
   if (!db) return undefined;
   try {
-    const result = await db.select().from(resumeAssets).orderBy(desc(resumeAssets.createdAt)).limit(1);
+    const result = await db
+      .select({
+        id: resumeAssets.id,
+        fileName: resumeAssets.fileName,
+        byteSize: resumeAssets.byteSize,
+        createdAt: resumeAssets.createdAt,
+      })
+      .from(resumeAssets)
+      .orderBy(desc(resumeAssets.createdAt))
+      .limit(1);
     return result[0];
   } catch (error) {
     console.warn("[Database] Cannot get resume asset:", error);
+    return undefined;
+  }
+}
+
+export async function getLatestResumeAssetFile() {
+  const db = await getDb();
+  if (!db) return undefined;
+  try {
+    const result = await db.select().from(resumeAssets).orderBy(desc(resumeAssets.createdAt)).limit(1);
+    return result[0];
+  } catch (error) {
+    console.warn("[Database] Cannot get resume asset file:", error);
     return undefined;
   }
 }

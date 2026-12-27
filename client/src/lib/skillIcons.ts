@@ -79,3 +79,16 @@ export function getSkillIcon(name: string): SkillIcon {
   const normalized = name.toLowerCase();
   return skillIcons.find(([pattern]) => pattern.test(normalized))?.[1] ?? defaultIcon;
 }
+
+const preloadedSkillIcons = new Set<string>();
+
+export function preloadSkillIcons() {
+  if (typeof window === 'undefined') return;
+
+  for (const [, icon] of skillIcons) {
+    if (icon.kind !== 'image' || preloadedSkillIcons.has(icon.src)) continue;
+    preloadedSkillIcons.add(icon.src);
+    const image = new Image();
+    image.src = icon.src;
+  }
+}

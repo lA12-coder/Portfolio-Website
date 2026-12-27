@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { trpc } from '@/lib/trpc';
-import { getSkillIcon } from '@/lib/skillIcons';
+import { getSkillIcon, preloadSkillIcons } from '@/lib/skillIcons';
 import SectionHeading from '@/components/SectionHeading';
 
 const developmentCategories = ['Frontend', 'Backend', 'Database', 'Language', 'Tools', 'AI/ML'] as const;
@@ -123,10 +123,14 @@ function SkillIcon({ name }: { name: string }) {
 }
 
 function useSkills() {
-  const { data: dbSkills, isLoading } = trpc.portfolio.getSkills.useQuery();
+  const { data: dbSkills } = trpc.portfolio.getSkills.useQuery();
+
+  useEffect(() => {
+    preloadSkillIcons();
+  }, []);
+
   return {
     skills: dbSkills && dbSkills.length > 0 ? dbSkills : fallbackSkills,
-    isLoading,
   };
 }
 
@@ -164,18 +168,8 @@ function SkillGroups({ categories, skills }: { categories: readonly SkillCategor
   );
 }
 
-function SkillsLoading() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-      {[0, 1, 2, 3, 4, 5].map((item) => (
-        <div key={item} className="h-16 animate-pulse rounded-2xl border border-white/10 bg-white/5" />
-      ))}
-    </div>
-  );
-}
-
 export default function SkillsSection() {
-  const { skills, isLoading } = useSkills();
+  const { skills } = useSkills();
 
   return (
     <section id="skills" className="portfolio-section">
@@ -183,14 +177,14 @@ export default function SkillsSection() {
         <SectionHeading title="Development" muted="skills.">
           The languages, frameworks, and tools I use to design, build, and ship web applications and ERP systems.
         </SectionHeading>
-        {isLoading ? <SkillsLoading /> : <SkillGroups categories={developmentCategories} skills={skills} />}
+        <SkillGroups categories={developmentCategories} skills={skills} />
       </div>
     </section>
   );
 }
 
 export function SecuritySkillsSection() {
-  const { skills, isLoading } = useSkills();
+  const { skills } = useSkills();
   const securitySkills = skills.filter((skill) => normalizeSkillCategory(skill) === 'CyberSecurity');
   const visibleSkills = securitySkills.length > 0
     ? skills
@@ -202,7 +196,7 @@ export function SecuritySkillsSection() {
         <SectionHeading title="Cybersecurity" muted="skills.">
           How I protect the applications I build, with a focus on web security and secure authentication.
         </SectionHeading>
-        {isLoading ? <SkillsLoading /> : <SkillGroups categories={securityCategories} skills={visibleSkills} />}
+        <SkillGroups categories={securityCategories} skills={visibleSkills} />
       </div>
     </section>
   );
