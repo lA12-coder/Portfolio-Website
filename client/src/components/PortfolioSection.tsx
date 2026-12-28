@@ -12,7 +12,7 @@ import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import { ExternalLink, Github, Lock } from 'lucide-react';
 import SectionHeading from '@/components/SectionHeading';
-import { practiceTracks, type PracticeTrack } from '@/lib/practiceTrack';
+import { tracksFromCategory, type PracticeTrack } from '@/lib/practiceTrack';
 
 const palettes = [
   'from-rose-400/30 via-orange-400/20 to-amber-300/10',
@@ -196,7 +196,7 @@ export default function PortfolioSection() {
   const projectsWithTracks = useMemo(
     () => projects.map((project) => ({
       ...project,
-      tracks: practiceTracks(project.category, project.title, project.description),
+      tracks: tracksFromCategory(project.category),
     })),
     [projects]
   );

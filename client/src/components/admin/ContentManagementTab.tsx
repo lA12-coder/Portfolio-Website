@@ -9,7 +9,7 @@ import { apiUrl, assetUrl } from '@/lib/api';
 import { Edit3, ExternalLink, Loader2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const suggestedProjectCategories = ['Web Development', 'UI/UX Design', 'Graphics Design', 'AI Tool', 'Mobile App', 'Backend API'] as const;
+const suggestedProjectCategories = ['Web Development', 'CyberSecurity', 'UI/UX Design', 'Graphics Design', 'AI Tool', 'Mobile App', 'Backend API'] as const
 
 type ProjectForm = {
   title: string;
