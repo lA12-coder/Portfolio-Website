@@ -1,6 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import { ExternalLink, Github, Lock } from 'lucide-react';
@@ -79,8 +86,105 @@ function ProjectPreview({
   );
 }
 
+function ProjectLinks({
+  projectUrl,
+  githubUrl,
+}: {
+  projectUrl: string | null;
+  githubUrl: string | null;
+}) {
+  const hasProjectUrl = Boolean(projectUrl && projectUrl !== '#');
+  const hasGithubUrl = Boolean(githubUrl && githubUrl !== '#');
+  if (!hasProjectUrl && !hasGithubUrl) return null;
+
+  return (
+    <div className="flex flex-wrap gap-3 pt-4">
+      {hasProjectUrl && (
+        <a
+          href={projectUrl ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground font-medium smooth-transition"
+        >
+          View Project
+          <ExternalLink size={16} />
+        </a>
+      )}
+      {hasGithubUrl && (
+        <a
+          href={githubUrl ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/20 hover:bg-white/5 text-foreground font-medium smooth-transition"
+        >
+          GitHub
+          <Github size={16} />
+        </a>
+      )}
+    </div>
+  );
+}
+
+function ProjectSummary({
+  description,
+  onReadMore,
+}: {
+  description: string;
+  onReadMore: () => void;
+}) {
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [truncated, setTruncated] = useState(description.trim().length > 160);
+
+  useEffect(() => {
+    const node = textRef.current;
+    if (!node) return;
+
+    const measure = () => {
+      setTruncated(node.scrollHeight > node.clientHeight + 1);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [description]);
+
+  return (
+    <div className="space-y-2">
+      <p ref={textRef} className="text-muted-foreground leading-relaxed line-clamp-3">
+        {description}
+      </p>
+      {truncated && (
+        <button
+          type="button"
+          onClick={onReadMore}
+          className="text-sm font-medium text-accent hover:underline"
+        >
+          Read more
+        </button>
+      )}
+    </div>
+  );
+}
+
+type PortfolioProject = {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  technologies: string[];
+  imageUrl: string | null;
+  projectUrl: string | null;
+  githubUrl: string | null;
+  githubPrivate?: boolean;
+  visual: string;
+  palette: string;
+  tracks: PracticeTrack[];
+};
+
 export default function PortfolioSection() {
   const [selectedTrack, setSelectedTrack] = useState<'All' | PracticeTrack>('All');
+  const [detailProject, setDetailProject] = useState<PortfolioProject | null>(null);
   const { data: dbProjects, isLoading } = trpc.portfolio.getProjects.useQuery();
   const projects = (dbProjects ?? []).map((project, index) => ({
     ...project,
@@ -179,9 +283,10 @@ export default function PortfolioSection() {
                   <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-accent smooth-transition">
                     {project.title}
                   </h3>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {project.description}
-                  </p>
+                  <ProjectSummary
+                    description={project.description}
+                    onReadMore={() => setDetailProject(project)}
+                  />
                 </div>
 
                 {/* Technologies */}
@@ -197,36 +302,62 @@ export default function PortfolioSection() {
                   ))}
                 </div>
 
-                {/* Links */}
-                <div className="flex gap-3 pt-4">
-                  {project.projectUrl && project.projectUrl !== '#' && (
-                    <a
-                      href={project.projectUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground font-medium smooth-transition"
-                    >
-                      View Project
-                      <ExternalLink size={16} />
-                    </a>
-                  )}
-                  {project.githubUrl && project.githubUrl !== '#' && (
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/20 hover:bg-white/5 text-foreground font-medium smooth-transition"
-                    >
-                      GitHub
-                      <Github size={16} />
-                    </a>
-                  )}
-                </div>
+                <ProjectLinks projectUrl={project.projectUrl} githubUrl={project.githubUrl} />
               </div>
             </div>
           ))}
         </div>
         )}
+
+        <Dialog open={Boolean(detailProject)} onOpenChange={(open) => { if (!open) setDetailProject(null); }}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto border-white/10 bg-background sm:max-w-2xl">
+            {detailProject && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="pr-8 text-2xl">{detailProject.title}</DialogTitle>
+                  <DialogDescription className="sr-only">
+                    Full details for {detailProject.title}
+                  </DialogDescription>
+                </DialogHeader>
+                {detailProject.imageUrl && (
+                  <img
+                    src={assetUrl(detailProject.imageUrl)}
+                    alt={`${detailProject.title} preview`}
+                    className="h-52 w-full rounded-lg object-cover"
+                  />
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {detailProject.tracks.map((track) => (
+                    <span key={track} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
+                      {track}
+                    </span>
+                  ))}
+                  {detailProject.githubPrivate && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-800 dark:text-amber-200">
+                      <Lock size={12} />
+                      Private repo
+                    </span>
+                  )}
+                </div>
+                <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">
+                  {detailProject.description}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {detailProject.technologies.map((tech) => (
+                    <Badge
+                      key={tech}
+                      variant="secondary"
+                      className="bg-white/10 text-foreground hover:bg-white/20"
+                    >
+                      {tech}
+                    </Badge>
+                  ))}
+                </div>
+                <ProjectLinks projectUrl={detailProject.projectUrl} githubUrl={detailProject.githubUrl} />
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </section>
   );
