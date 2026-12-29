@@ -29,7 +29,7 @@ export const SHEET_TABLES: Record<SheetTableName, string[]> = {
   projects: ["id", "title", "description", "category", "technologies", "imageUrl", "projectUrl", "githubUrl", "order", "createdAt", "updatedAt"],
   skills: ["id", "name", "percentage", "category", "order", "createdAt", "updatedAt"],
   experiences: ["id", "title", "organization", "location", "startDate", "endDate", "description", "technologies", "order", "createdAt", "updatedAt"],
-  certificates: ["id", "title", "issuer", "issuedDate", "description", "imageUrl", "certificateUrl", "order", "createdAt", "updatedAt"],
+  certificates: ["id", "title", "issuer", "issuedDate", "description", "tags", "imageUrl", "certificateUrl", "order", "createdAt", "updatedAt"],
   blogPosts: ["id", "title", "slug", "excerpt", "content", "coverImageUrl", "tags", "isPublished", "publishedAt", "order", "createdAt", "updatedAt"],
   newsletterSubscribers: ["id", "email", "isActive", "createdAt", "updatedAt"],
   testimonials: ["id", "authorName", "authorTitle", "authorCompany", "content", "rating", "isApproved", "createdAt", "updatedAt"],

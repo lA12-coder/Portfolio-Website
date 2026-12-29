@@ -51,7 +51,7 @@ export async function isGithubRepoPrivate(url: string | null | undefined) {
   try {
     const response = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, {
       headers: githubHeaders(),
-      signal: AbortSignal.timeout(4_000),
+      signal: AbortSignal.timeout(1_500),
     });
 
     let privateRepo = false;
@@ -66,9 +66,23 @@ export async function isGithubRepoPrivate(url: string | null | undefined) {
     visibilityCache.set(key, { privateRepo, expiresAt: Date.now() + CACHE_MS });
     return privateRepo;
   } catch (error) {
-    console.warn("[GitHub] Could not check repository visibility:", error);
+    const reason = error instanceof Error ? error.name : "request failed";
+    console.warn(`[GitHub] Could not check repository visibility for ${key}: ${reason}`);
+    visibilityCache.set(key, { privateRepo: false, expiresAt: Date.now() + 10 * 60 * 1000 });
     return false;
   }
+}
+
+export function peekGithubRepoPrivate(url: string | null | undefined) {
+  const parsed = parseGithubRepo(url);
+  if (!parsed) return false;
+
+  const key = `${parsed.owner}/${parsed.repo}`.toLowerCase();
+  const cached = visibilityCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.privateRepo;
+
+  void isGithubRepoPrivate(url);
+  return false;
 }
 
 export async function withGithubVisibility<T extends { githubUrl: string | null }>(projects: T[]) {

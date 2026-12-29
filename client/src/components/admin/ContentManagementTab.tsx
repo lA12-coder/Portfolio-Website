@@ -9,7 +9,8 @@ import { apiUrl, assetUrl } from '@/lib/api';
 import { Edit3, ExternalLink, Loader2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const suggestedProjectCategories = ['Web Development', 'CyberSecurity', 'UI/UX Design', 'Graphics Design', 'AI Tool', 'Mobile App', 'Backend API'] as const
+const suggestedProjectCategories = ['Web Development', 'CyberSecurity', 'UI/UX Design', 'Graphics Design', 'AI Tool', 'Mobile App', 'Backend API'] as const;
+const suggestedCertificateTags = ['Development', 'Cyber Security', 'AI'] as const;
 
 type ProjectForm = {
   title: string;
@@ -54,6 +55,7 @@ type CertificateForm = {
   issuer: string;
   issuedDate: string;
   description: string;
+  tags: string[];
   imageUrl: string;
   certificateUrl: string;
   order: number;
@@ -102,6 +104,7 @@ const emptyCertificate: CertificateForm = {
   issuer: '',
   issuedDate: '',
   description: '',
+  tags: [],
   imageUrl: '',
   certificateUrl: '',
   order: 0,
@@ -119,6 +122,23 @@ function parseTechnologies(value: string | null) {
   } catch {
     return value;
   }
+}
+
+function parseTagList(value: string | null | undefined) {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0).map((tag) => tag.trim())
+      : [];
+  } catch {
+    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
+  }
+}
+
+function toggleTag(tags: string[], tag: string) {
+  const exists = tags.some((item) => item.toLowerCase() === tag.toLowerCase());
+  return exists ? tags.filter((item) => item.toLowerCase() !== tag.toLowerCase()) : [...tags, tag];
 }
 
 function looksLikeDirectImageUrl(value: string) {
@@ -163,6 +183,7 @@ export default function ContentManagementTab() {
   const [skillForm, setSkillForm] = useState<SkillForm>(emptySkill);
   const [experienceForm, setExperienceForm] = useState<ExperienceForm>(emptyExperience);
   const [certificateForm, setCertificateForm] = useState<CertificateForm>(emptyCertificate);
+  const [certificateTagDraft, setCertificateTagDraft] = useState('');
 
   const projectsQuery = trpc.admin.getProjects.useQuery();
   const testimonialsQuery = trpc.admin.getTestimonials.useQuery();
@@ -215,6 +236,7 @@ export default function ContentManagementTab() {
     issuer: certificateForm.issuer.trim(),
     issuedDate: certificateForm.issuedDate.trim(),
     description: certificateForm.description.trim(),
+    tags: certificateForm.tags,
     imageUrl: certificateForm.imageUrl.trim(),
     certificateUrl: certificateForm.certificateUrl.trim(),
     order: Number(certificateForm.order) || 0,
@@ -251,6 +273,18 @@ export default function ContentManagementTab() {
   const resetCertificate = () => {
     setEditingCertificateId(null);
     setCertificateForm(emptyCertificate);
+    setCertificateTagDraft('');
+  };
+
+  const addCertificateTag = (rawTag: string) => {
+    const tag = rawTag.trim();
+    if (!tag) return;
+    setCertificateForm((current) => (
+      current.tags.some((item) => item.toLowerCase() === tag.toLowerCase())
+        ? current
+        : { ...current, tags: [...current.tags, tag].slice(0, 8) }
+    ));
+    setCertificateTagDraft('');
   };
 
   const handleSaveProject = async () => {
@@ -784,6 +818,63 @@ export default function ContentManagementTab() {
             <Input placeholder="Issued date, e.g. 10/7/2026" value={certificateForm.issuedDate} onChange={(event) => setCertificateForm({ ...certificateForm, issuedDate: event.target.value })} className="border-white/10 bg-white/5" />
             <Input type="number" min={0} max={999} placeholder="Order" value={certificateForm.order} onChange={(event) => setCertificateForm({ ...certificateForm, order: Number(event.target.value) })} className="border-white/10 bg-white/5" />
             <Input placeholder="View certificate URL" value={certificateForm.certificateUrl} onChange={(event) => setCertificateForm({ ...certificateForm, certificateUrl: event.target.value })} className="border-white/10 bg-white/5 md:col-span-2" />
+            <div className="space-y-3 md:col-span-2">
+              <p className="text-sm font-medium text-foreground">Tags</p>
+              <div className="flex flex-wrap gap-2">
+                {suggestedCertificateTags.map((tag) => {
+                  const selected = certificateForm.tags.some((item) => item.toLowerCase() === tag.toLowerCase());
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setCertificateForm({ ...certificateForm, tags: toggleTag(certificateForm.tags, tag) })}
+                      className={`rounded-full border px-3 py-1.5 text-sm smooth-transition ${
+                        selected
+                          ? 'border-accent/60 bg-accent text-accent-foreground'
+                          : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+              {certificateForm.tags.filter((tag) => !suggestedCertificateTags.some((item) => item.toLowerCase() === tag.toLowerCase())).length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {certificateForm.tags
+                    .filter((tag) => !suggestedCertificateTags.some((item) => item.toLowerCase() === tag.toLowerCase()))
+                    .map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setCertificateForm({ ...certificateForm, tags: certificateForm.tags.filter((item) => item !== tag) })}
+                        className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-3 py-1.5 text-sm text-foreground"
+                      >
+                        {tag}
+                        <X size={13} />
+                      </button>
+                    ))}
+                </div>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  placeholder="Add another tag"
+                  value={certificateTagDraft}
+                  onChange={(event) => setCertificateTagDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addCertificateTag(certificateTagDraft);
+                    }
+                  }}
+                  className="border-white/10 bg-white/5"
+                />
+                <Button type="button" variant="outline" className="border-white/10 bg-white/5" onClick={() => addCertificateTag(certificateTagDraft)}>
+                  <Plus size={16} className="mr-1" />
+                  Add tag
+                </Button>
+              </div>
+            </div>
             <Textarea placeholder="Description" value={certificateForm.description} onChange={(event) => setCertificateForm({ ...certificateForm, description: event.target.value })} className="min-h-28 border-white/10 bg-white/5 md:col-span-2" />
             <div className="space-y-3 md:col-span-2">
               <Input placeholder="Certificate image URL or uploaded database image" value={certificateForm.imageUrl} onChange={(event) => setCertificateForm({ ...certificateForm, imageUrl: event.target.value })} className="border-white/10 bg-white/5" />
@@ -857,6 +948,9 @@ export default function ContentManagementTab() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-semibold">{certificate.title}</h4>
                         {certificate.issuer && <Badge className="bg-white/10 text-foreground">{certificate.issuer}</Badge>}
+                        {parseTagList(certificate.tags).map((tag) => (
+                          <Badge key={tag} className="bg-accent/15 text-foreground">{tag}</Badge>
+                        ))}
                         <span className="text-xs text-muted-foreground">Order {certificate.order ?? 0}</span>
                       </div>
                       <p className="text-xs text-muted-foreground">Issued: {certificate.issuedDate}</p>
@@ -877,10 +971,12 @@ export default function ContentManagementTab() {
                         issuer: certificate.issuer ?? '',
                         issuedDate: certificate.issuedDate,
                         description: certificate.description,
+                        tags: parseTagList(certificate.tags),
                         imageUrl: certificate.imageUrl ?? '',
                         certificateUrl: certificate.certificateUrl ?? '',
                         order: certificate.order ?? 0,
                       });
+                      setCertificateTagDraft('');
                     }}
                     onDelete={async () => {
                       await deleteCertificate.mutateAsync({ id: certificate.id });

@@ -8,6 +8,13 @@
       "when": 1798286194838,
       "tag": "0000_stiff_madripoor",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798567829811,
+      "tag": "0001_add_certificate_tags",
+      "breakpoints": true
     }
   ]
 }

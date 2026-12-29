@@ -80,6 +80,7 @@ export const certificates = pgTable("certificates", {
   issuer: varchar("issuer", { length: 255 }),
   issuedDate: varchar("issuedDate", { length: 80 }).notNull(),
   description: text("description").notNull(),
+  tags: text("tags").notNull().default("[]"), // JSON array as string
   imageUrl: text("imageUrl"),
   certificateUrl: text("certificateUrl"),
   order: integer("order").default(0),

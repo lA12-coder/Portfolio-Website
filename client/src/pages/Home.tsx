@@ -3,23 +3,17 @@ import PortfolioLayout from '@/components/PortfolioLayout';
 import { portfolioNavGroups } from '@/components/SideDock';
 import HeroSection from '@/components/HeroSection';
 import AboutSection from '@/components/AboutSection';
-import SkillsSection from '@/components/SkillsSection';
-import ExperienceSection from '@/components/ExperienceSection';
-import PortfolioSection from '@/components/PortfolioSection';
-import CertificationsSection from '@/components/CertificationsSection';
-import ResumeSection from '@/components/ResumeSection';
-import TestimonialsSection from '@/components/TestimonialsSection';
-import BlogSection from '@/components/BlogSection';
-import ContactSection from '@/components/ContactSection';
+import { trpc } from '@/lib/trpc';
 
+const SkillsSection = lazy(() => import('@/components/SkillsSection'));
+const ExperienceSection = lazy(() => import('@/components/ExperienceSection'));
+const PortfolioSection = lazy(() => import('@/components/PortfolioSection'));
+const CertificationsSection = lazy(() => import('@/components/CertificationsSection'));
+const ResumeSection = lazy(() => import('@/components/ResumeSection'));
+const TestimonialsSection = lazy(() => import('@/components/TestimonialsSection'));
+const BlogSection = lazy(() => import('@/components/BlogSection'));
+const ContactSection = lazy(() => import('@/components/ContactSection'));
 const InteractiveFeaturesSection = lazy(() => import('@/components/InteractiveFeaturesSection'));
-
-// Carries the section id so #labs links work before the chunk has loaded.
-const labFallback = (
-  <section id="labs" className="portfolio-section">
-    <div className="h-[60rem] animate-pulse rounded-lg border border-white/10 bg-white/5" />
-  </section>
-);
 
 /**
  * Browsers resolve the URL hash before React has rendered, so arriving at
@@ -87,25 +81,37 @@ function Footer() {
   );
 }
 
+function PrefetchPortfolioData() {
+  trpc.portfolio.getProjects.useQuery();
+  trpc.portfolio.getSkills.useQuery();
+  trpc.portfolio.getExperiences.useQuery();
+  trpc.portfolio.getCertificates.useQuery();
+  trpc.portfolio.getResume.useQuery();
+  trpc.portfolio.getBlogPosts.useQuery();
+  trpc.portfolio.getTestimonials.useQuery();
+  return null;
+}
+
 export default function Home() {
   useInitialHashScroll();
 
   return (
     <PortfolioLayout>
+      <PrefetchPortfolioData />
       {/* Sections stay in the order of the menu groups in SideDock. */}
       <HeroSection />
       <AboutSection />
-      <SkillsSection />
-      <ExperienceSection />
-      <CertificationsSection />
-      <ResumeSection />
-      <PortfolioSection />
-      <Suspense fallback={labFallback}>
+      <Suspense fallback={null}>
+        <SkillsSection />
+        <ExperienceSection />
+        <CertificationsSection />
+        <ResumeSection />
+        <PortfolioSection />
         <InteractiveFeaturesSection />
+        <BlogSection />
+        <TestimonialsSection />
+        <ContactSection />
       </Suspense>
-      <BlogSection />
-      <TestimonialsSection />
-      <ContactSection />
       <Footer />
     </PortfolioLayout>
   );

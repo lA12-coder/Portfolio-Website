@@ -7,10 +7,7 @@ import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
 import { apiUrl } from "./lib/api";
-import { preloadSkillIcons } from "./lib/skillIcons";
 import "./index.css";
-
-preloadSkillIcons();
 
 const queryClient = new QueryClient({
   defaultOptions: {

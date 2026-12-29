@@ -1,14 +1,14 @@
 import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import Home from "./pages/Home";
 import NotFound from "@/pages/NotFound";
 import { Redirect, Route, Switch } from "wouter";
-import { GlobalApiLoader, SplashScreen } from "./components/AppLoaders";
+import { GlobalApiLoader } from "./components/AppLoaders";
 import ErrorBoundary from "./components/ErrorBoundary";
 import FloatingChatWidget from "./components/FloatingChatWidget";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
-const Home = lazy(() => import("./pages/Home"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 const BlogListPage = lazy(() => import("@/pages/BlogListPage"));
 const BlogPostPage = lazy(() => import("@/pages/BlogPostPage"));
@@ -51,7 +51,6 @@ function App() {
         switchable
       >
         <TooltipProvider>
-          <SplashScreen />
           <GlobalApiLoader />
           <Toaster />
           <Suspense fallback={<RouteLoader />}>

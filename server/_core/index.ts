@@ -12,6 +12,7 @@ import { registerResumeRoutes } from "./resumeRoutes";
 import { registerSecurityHeaders } from "./security";
 import { registerSeoRoutes } from "./seo";
 import { registerStorageProxy } from "./storageProxy";
+import { registerPublicMediaRoutes, warmPublicMediaCache } from "../publicMedia";
 import { appRouter } from "../routers";
 import { ensureDbReady, pingDatabase } from "../db";
 import { sheetsFallbackEnabled } from "../sheetsStore";
@@ -33,6 +34,7 @@ export function createApiApp() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
+  registerPublicMediaRoutes(app);
   registerOAuthRoutes(app);
   registerProjectUploads(app);
   registerResumeRoutes(app);
@@ -93,8 +95,14 @@ async function startServer() {
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
     if (process.env.DATABASE_URL) {
-      void ensureDbReady().catch((error) => {
-        console.warn("[Database] Warmup failed:", error);
+      void ensureDbReady()
+        .then(() => warmPublicMediaCache())
+        .catch((error) => {
+          console.warn("[Database] Warmup failed:", error);
+        });
+    } else {
+      void warmPublicMediaCache().catch((error) => {
+        console.warn("[Media] Warmup failed:", error);
       });
     }
     startSheetsBackupLoop();

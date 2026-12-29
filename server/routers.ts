@@ -23,9 +23,12 @@ import {
   getUserByOpenId,
   upsertUser,
   getProjects,
+  getPublicProjects,
+  getProjectGithubRefs,
   getSkills,
   getExperiences,
   getCertificates,
+  getPublicCertificates,
   getPublishedBlogPosts,
   getBlogPostBySlug,
   getBlogPostById,
@@ -71,7 +74,8 @@ import {
 import { notifyNewsletterSubscribers, notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { cached, invalidateCache } from "./_core/cache";
-import { withGithubVisibility } from "./githubRepo";
+import { peekGithubRepoPrivate, withGithubVisibility } from "./githubRepo";
+import { invalidatePublicMedia, toPublicImageUrl } from "./publicMedia";
 import {
   chunkText,
   generateChunkId,
@@ -174,6 +178,7 @@ const certificateInputSchema = z.object({
   issuer: z.string().max(255).optional().or(z.literal("")),
   issuedDate: z.string().min(2).max(80),
   description: z.string().min(10),
+  tags: z.array(z.string().min(1).max(60)).max(8).default([]),
   imageUrl: certificateImageUrlSchema.optional(),
   certificateUrl: z.string().url().optional().or(z.literal("")),
   order: z.number().int().min(0).max(999).default(0),
@@ -250,6 +255,7 @@ function certificateValues(input: z.infer<typeof certificateInputSchema>) {
     issuer: input.issuer || null,
     imageUrl: input.imageUrl || null,
     certificateUrl: input.certificateUrl || null,
+    tags: JSON.stringify(input.tags),
   };
 }
 
@@ -406,7 +412,26 @@ export const appRouter = router({
 
   portfolio: router({
     getProjects: publicProcedure.query(async () => {
-      return cached("portfolio:projects:visibility", 300, async () => withGithubVisibility(await getProjects()));
+      const projects = await cached("portfolio:projects", 300, async () => {
+        const rows = await getPublicProjects();
+        return rows.map((project) => ({
+          ...project,
+          imageUrl: toPublicImageUrl("projects", project.id, project.imageUrl, project.updatedAt),
+        }));
+      });
+
+      return projects.map((project) => ({
+        ...project,
+        githubPrivate: peekGithubRepoPrivate(project.githubUrl),
+      }));
+    }),
+    getProjectVisibility: publicProcedure.query(async () => {
+      const projects = await getProjectGithubRefs();
+      const visible = await withGithubVisibility(projects);
+      return visible.map((project) => ({
+        id: project.id,
+        githubPrivate: project.githubPrivate,
+      }));
     }),
     getSkills: publicProcedure.query(async () => {
       return cached("portfolio:skills", 300, getSkills);
@@ -415,7 +440,13 @@ export const appRouter = router({
       return cached("portfolio:experiences", 300, getExperiences);
     }),
     getCertificates: publicProcedure.query(async () => {
-      return cached("portfolio:certificates", 300, getCertificates);
+      return cached("portfolio:certificates", 300, async () => {
+        const rows = await getPublicCertificates();
+        return rows.map((certificate) => ({
+          ...certificate,
+          imageUrl: toPublicImageUrl("certificates", certificate.id, certificate.imageUrl, certificate.updatedAt),
+        }));
+      });
     }),
     getBlogPosts: publicProcedure.query(async () => {
       return cached("portfolio:blog-posts", 300, getPublishedBlogPosts);
@@ -656,21 +687,24 @@ export const appRouter = router({
       .input(projectInputSchema)
       .mutation(async ({ input }) => {
         await createProject(projectValues(input));
-        await invalidatePublicPortfolioCache("portfolio:projects");
+        invalidatePublicMedia("projects");
+        await invalidatePublicPortfolioCache("portfolio:projects", "portfolio:projects:visibility");
         return { success: true };
       }),
     updateProject: adminProcedure
       .input(z.object({ id: z.number().int().positive(), data: projectInputSchema }))
       .mutation(async ({ input }) => {
         await updateProject(input.id, projectValues(input.data));
-        await invalidatePublicPortfolioCache("portfolio:projects");
+        invalidatePublicMedia("projects", input.id);
+        await invalidatePublicPortfolioCache("portfolio:projects", "portfolio:projects:visibility");
         return { success: true };
       }),
     deleteProject: adminProcedure
       .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input }) => {
         await deleteProject(input.id);
-        await invalidatePublicPortfolioCache("portfolio:projects");
+        invalidatePublicMedia("projects", input.id);
+        await invalidatePublicPortfolioCache("portfolio:projects", "portfolio:projects:visibility");
         return { success: true };
       }),
     getTestimonials: adminProcedure.query(async () => {
@@ -752,6 +786,7 @@ export const appRouter = router({
       .input(certificateInputSchema)
       .mutation(async ({ input }) => {
         await createCertificate(certificateValues(input));
+        invalidatePublicMedia("certificates");
         await invalidatePublicPortfolioCache("portfolio:certificates");
         return { success: true };
       }),
@@ -759,6 +794,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number().int().positive(), data: certificateInputSchema }))
       .mutation(async ({ input }) => {
         await updateCertificate(input.id, certificateValues(input.data));
+        invalidatePublicMedia("certificates", input.id);
         await invalidatePublicPortfolioCache("portfolio:certificates");
         return { success: true };
       }),
@@ -766,6 +802,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input }) => {
         await deleteCertificate(input.id);
+        invalidatePublicMedia("certificates", input.id);
         await invalidatePublicPortfolioCache("portfolio:certificates");
         return { success: true };
       }),

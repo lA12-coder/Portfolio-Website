@@ -56,6 +56,7 @@ function ProjectPreview({
             alt={`${title} preview`}
             className="absolute inset-0 h-full w-full object-cover smooth-transition group-hover:scale-105"
             loading="lazy"
+            decoding="async"
             onError={() => setImageFailed(true)}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/15 to-transparent" />
@@ -186,8 +187,17 @@ export default function PortfolioSection() {
   const [selectedTrack, setSelectedTrack] = useState<'All' | PracticeTrack>('All');
   const [detailProject, setDetailProject] = useState<PortfolioProject | null>(null);
   const { data: dbProjects, isLoading } = trpc.portfolio.getProjects.useQuery();
+  const { data: visibility } = trpc.portfolio.getProjectVisibility.useQuery(undefined, {
+    enabled: Boolean(dbProjects),
+  });
+  const privateById = useMemo(
+    () => new Map((visibility ?? []).map((item) => [item.id, item.githubPrivate])),
+    [visibility],
+  );
+
   const projects = (dbProjects ?? []).map((project, index) => ({
     ...project,
+    githubPrivate: privateById.get(project.id) ?? project.githubPrivate,
     technologies: parseTechnologies(project.technologies),
     imageUrl: project.imageUrl?.trim() || null,
     visual: project.title.split(/\s+/).slice(0, 2).join(' '),

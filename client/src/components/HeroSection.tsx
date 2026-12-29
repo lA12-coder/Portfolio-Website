@@ -23,14 +23,13 @@ export default function HeroSection() {
           <p className="text-4xl font-bold tracking-tight text-foreground md:text-5xl">Lidet Admassu</p>
           <p className="mt-2 text-xl font-medium text-foreground md:text-2xl">Software Engineer & Penetration Tester</p>
 
-          {/* This headline is longer than a short name, so the type stays a step smaller. */}
-          <h1 className="mt-8 max-w-3xl text-[clamp(1.9rem,4.5vw,4.25rem)] font-bold leading-[1.05] tracking-tighter">
-            <span className="block whitespace-nowrap">Turning What If?</span>
+          <h1 className="mt-10 max-w-4xl text-[clamp(2.4rem,7.4vw,4.75rem)] font-bold leading-[1.15] tracking-tight">
+            <span className="block">Turning What If?</span>
             {/* Padding keeps the clipped gradient from cutting off the glyph edges. */}
-            <span className="text-gradient block whitespace-nowrap pb-[0.1em]">Into It's Live!</span>
+            <span className="text-gradient block pb-[0.14em]">Into It's Live!</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/75">
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-foreground/75">
              I build systems. I break assumptions. I make software more secure.
           </p>
 

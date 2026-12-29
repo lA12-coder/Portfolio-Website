@@ -4,6 +4,16 @@ import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import SectionHeading from '@/components/SectionHeading';
 
+function parseTags(value: string | null | undefined) {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0) : [];
+  } catch {
+    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
+  }
+}
+
 export default function CertificationsSection() {
   const { data: dbCertificates, isLoading } = trpc.portfolio.getCertificates.useQuery();
   const certificates = dbCertificates ?? [];
@@ -25,7 +35,9 @@ export default function CertificationsSection() {
           </div>
         ) : (
         <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {certificates.map((certificate) => (
+          {certificates.map((certificate) => {
+            const tags = parseTags(certificate.tags);
+            return (
             <article key={certificate.id} className="flex flex-col rounded-lg border border-white/10 bg-white/5 p-5">
               <div className="mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-background">
                 {certificate.imageUrl ? (
@@ -34,6 +46,7 @@ export default function CertificationsSection() {
                     alt={`${certificate.title} logo`}
                     className="h-full w-full object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <span className="text-lg font-semibold text-accent">
@@ -41,6 +54,15 @@ export default function CertificationsSection() {
                   </span>
                 )}
               </div>
+              {tags.length > 0 && (
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <span key={tag} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
               <h3 className="text-xl font-semibold leading-tight text-foreground">{certificate.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 Issued: {certificate.issuedDate}
@@ -62,7 +84,8 @@ export default function CertificationsSection() {
                 </a>
               )}
             </article>
-          ))}
+            );
+          })}
         </div>
         )}
       </div>

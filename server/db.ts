@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 
 net.setDefaultAutoSelectFamily(false);
-import { eq, desc, isNotNull } from "drizzle-orm";
+import { eq, desc, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import {
@@ -174,6 +174,14 @@ function asRows<T>(rows: Record<string, unknown>[]) {
 function byOrder<T extends { order?: number | null }>(rows: T[]) {
   return [...rows].sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
 }
+
+function storedImageMarker(imageUrl: string | null | undefined) {
+  if (!imageUrl) return imageUrl ?? null;
+  return imageUrl.startsWith("data:image/") ? "data:image/stored" : imageUrl;
+}
+
+const publicProjectImage = sql<string | null>`case when ${projects.imageUrl} like 'data:image/%' then 'data:image/stored' else ${projects.imageUrl} end`;
+const publicCertificateImage = sql<string | null>`case when ${certificates.imageUrl} like 'data:image/%' then 'data:image/stored' else ${certificates.imageUrl} end`;
 
 function byCreatedAtDesc<T extends { createdAt?: Date | string | null }>(rows: T[]) {
   return [...rows].sort(
@@ -377,6 +385,92 @@ export async function getProjects() {
   );
 }
 
+export async function getPublicProjects() {
+  return withReadFallback(
+    "getPublicProjects",
+    async () =>
+      (await requireDb())
+        .select({
+          id: projects.id,
+          title: projects.title,
+          description: projects.description,
+          category: projects.category,
+          technologies: projects.technologies,
+          imageUrl: publicProjectImage,
+          projectUrl: projects.projectUrl,
+          githubUrl: projects.githubUrl,
+          order: projects.order,
+          createdAt: projects.createdAt,
+          updatedAt: projects.updatedAt,
+        })
+        .from(projects)
+        .orderBy(projects.order),
+    async () =>
+      byOrder(asRows<typeof projects.$inferSelect>(await readSheetTable("projects"))).map((row) => ({
+        ...row,
+        imageUrl: storedImageMarker(row.imageUrl),
+      })),
+    [],
+  );
+}
+
+export async function getProjectImages() {
+  return withReadFallback(
+    "getProjectImages",
+    async () =>
+      (await requireDb()).select({
+        id: projects.id,
+        imageUrl: projects.imageUrl,
+        updatedAt: projects.updatedAt,
+      }).from(projects),
+    async () =>
+      asRows<typeof projects.$inferSelect>(await readSheetTable("projects")).map((row) => ({
+        id: row.id,
+        imageUrl: row.imageUrl,
+        updatedAt: row.updatedAt,
+      })),
+    [],
+  );
+}
+
+export async function getProjectImage(id: number) {
+  return withReadFallback(
+    "getProjectImage",
+    async () => {
+      const result = await (await requireDb())
+        .select({
+          id: projects.id,
+          imageUrl: projects.imageUrl,
+          updatedAt: projects.updatedAt,
+        })
+        .from(projects)
+        .where(eq(projects.id, id))
+        .limit(1);
+      return result[0];
+    },
+    async () => {
+      const row = asRows<typeof projects.$inferSelect>(await readSheetTable("projects")).find((item) => item.id === id);
+      return row ? { id: row.id, imageUrl: row.imageUrl, updatedAt: row.updatedAt } : undefined;
+    },
+    undefined,
+  );
+}
+
+export async function getProjectGithubRefs() {
+  return withReadFallback(
+    "getProjectGithubRefs",
+    async () => (await requireDb()).select({
+      id: projects.id,
+      githubUrl: projects.githubUrl,
+    }).from(projects).orderBy(projects.order),
+    async () => byOrder(asRows<typeof projects.$inferSelect>(await readSheetTable("projects"))).map((row) => ({
+      id: row.id,
+      githubUrl: row.githubUrl,
+    })),
+    [],
+  );
+}
+
 export async function getProjectById(id: number) {
   return withReadFallback(
     "getProjectById",
@@ -516,12 +610,92 @@ export async function deleteExperience(id: number) {
   );
 }
 
+function withCertificateTags<T extends { tags?: string | null }>(rows: T[]) {
+  return rows.map((row) => ({
+    ...row,
+    tags: row.tags && row.tags.trim() ? row.tags : "[]",
+  }));
+}
+
 export async function getCertificates() {
   return withReadFallback(
     "getCertificates",
-    async () => (await requireDb()).select().from(certificates).orderBy(certificates.order),
-    async () => byOrder(asRows<typeof certificates.$inferSelect>(await readSheetTable("certificates"))),
+    async () => withCertificateTags(await (await requireDb()).select().from(certificates).orderBy(certificates.order)),
+    async () => withCertificateTags(byOrder(asRows<typeof certificates.$inferSelect>(await readSheetTable("certificates")))),
     [],
+  );
+}
+
+export async function getPublicCertificates() {
+  return withReadFallback(
+    "getPublicCertificates",
+    async () =>
+      withCertificateTags(
+        await (await requireDb())
+          .select({
+            id: certificates.id,
+            title: certificates.title,
+            issuer: certificates.issuer,
+            issuedDate: certificates.issuedDate,
+            description: certificates.description,
+            tags: certificates.tags,
+            imageUrl: publicCertificateImage,
+            certificateUrl: certificates.certificateUrl,
+            order: certificates.order,
+            createdAt: certificates.createdAt,
+            updatedAt: certificates.updatedAt,
+          })
+          .from(certificates)
+          .orderBy(certificates.order),
+      ),
+    async () =>
+      withCertificateTags(byOrder(asRows<typeof certificates.$inferSelect>(await readSheetTable("certificates")))).map((row) => ({
+        ...row,
+        imageUrl: storedImageMarker(row.imageUrl),
+      })),
+    [],
+  );
+}
+
+export async function getCertificateImages() {
+  return withReadFallback(
+    "getCertificateImages",
+    async () =>
+      (await requireDb()).select({
+        id: certificates.id,
+        imageUrl: certificates.imageUrl,
+        updatedAt: certificates.updatedAt,
+      }).from(certificates),
+    async () =>
+      asRows<typeof certificates.$inferSelect>(await readSheetTable("certificates")).map((row) => ({
+        id: row.id,
+        imageUrl: row.imageUrl,
+        updatedAt: row.updatedAt,
+      })),
+    [],
+  );
+}
+
+export async function getCertificateImage(id: number) {
+  return withReadFallback(
+    "getCertificateImage",
+    async () => {
+      const result = await (await requireDb())
+        .select({
+          id: certificates.id,
+          imageUrl: certificates.imageUrl,
+          updatedAt: certificates.updatedAt,
+        })
+        .from(certificates)
+        .where(eq(certificates.id, id))
+        .limit(1);
+      return result[0];
+    },
+    async () => {
+      const row = asRows<typeof certificates.$inferSelect>(await readSheetTable("certificates")).find((item) => item.id === id);
+      return row ? { id: row.id, imageUrl: row.imageUrl, updatedAt: row.updatedAt } : undefined;
+    },
+    undefined,
   );
 }
 
