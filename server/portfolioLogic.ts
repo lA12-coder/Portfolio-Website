@@ -135,6 +135,13 @@ export function fallbackRagAnswer(question: string, context: string) {
   return context.slice(0, 500) + (context.length > 500 ? "..." : "");
 }
 
+export function normalizeMatchScore(value: unknown, fallback = 0) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return fallback;
+  const scaled = numeric > 0 && numeric <= 1 ? numeric * 100 : numeric;
+  return Math.max(0, Math.min(100, Math.round(scaled)));
+}
+
 export function analyzeJobDescription(jobDescription: string, profile = "") {
   const lowerDescription = jobDescription.toLowerCase();
   const lowerProfile = profile.toLowerCase();

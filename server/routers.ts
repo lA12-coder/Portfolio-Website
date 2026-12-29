@@ -88,6 +88,7 @@ import {
   analyzeJobDescription,
   blogPostValues,
   fallbackRagAnswer,
+  normalizeMatchScore,
 } from "./portfolioLogic";
 
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -659,7 +660,7 @@ export const appRouter = router({
           if (typeof content === "string") {
             const parsed = JSON.parse(content);
             result = {
-              matchScore: Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || result.matchScore))),
+              matchScore: normalizeMatchScore(parsed.matchScore, result.matchScore),
               matchedKeywords: Array.isArray(parsed.matchedKeywords) ? parsed.matchedKeywords.slice(0, 16) : result.matchedKeywords,
               skillGaps: Array.isArray(parsed.skillGaps) ? parsed.skillGaps.slice(0, 10) : result.skillGaps,
               pitch: typeof parsed.pitch === "string" ? parsed.pitch : result.pitch,

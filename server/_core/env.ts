@@ -19,7 +19,7 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   groqApiUrl: process.env.GROQ_API_URL ?? "https://api.groq.com/openai/v1",
   groqApiKey: process.env.GROQ_API_KEY ?? "",
-  groqModel: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+  groqModel: process.env.GROQ_MODEL ?? "qwen/qwen3.8-27b",
   huggingFaceApiKey: process.env.HUGGINGFACE_API_KEY ?? process.env.HF_TOKEN ?? "",
   huggingFaceEmbeddingModel: process.env.HUGGINGFACE_EMBEDDING_MODEL ?? "sentence-transformers/all-MiniLM-L6-v2",
   huggingFaceEmbeddingUrl: process.env.HUGGINGFACE_EMBEDDING_URL ?? "",

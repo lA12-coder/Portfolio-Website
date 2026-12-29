@@ -3,6 +3,7 @@ import {
   analyzeJobDescription,
   blogPostValues,
   fallbackRagAnswer,
+  normalizeMatchScore,
   slugify,
 } from "./portfolioLogic";
 
@@ -57,6 +58,12 @@ describe("portfolio logic", () => {
     expect(result.matchScore).toBeGreaterThanOrEqual(70);
     expect(result.matchedKeywords).toEqual(expect.arrayContaining(["react", "typescript", "django", "api", "ai"]));
     expect(result.pitch).toContain("saved portfolio knowledge base");
+  });
+
+  it("treats fractional Groq match scores as percentages", () => {
+    expect(normalizeMatchScore(0.88, 50)).toBe(88);
+    expect(normalizeMatchScore(88, 50)).toBe(88);
+    expect(normalizeMatchScore("nope", 50)).toBe(50);
   });
 
   it("does not invent candidate matches when the knowledge base is empty", () => {
