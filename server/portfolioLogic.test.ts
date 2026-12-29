@@ -73,4 +73,14 @@ describe("portfolio logic", () => {
     expect(answer).toContain("Harbor dashboard");
     expect(answer).not.toContain("Beauty House");
   });
+
+  it("answers skill questions from matching profile lines", () => {
+    const answer = fallbackRagAnswer(
+      "What are Lidet's strongest skills?",
+      "LIDET ADMASSU - Software Engineer\nTechnical skills:\nReact, TypeScript, and PostgreSQL.\nEmail: hidden@example.com"
+    );
+
+    expect(answer).toContain("React");
+    expect(answer).not.toContain("hidden@example.com");
+  });
 });

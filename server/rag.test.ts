@@ -28,6 +28,16 @@ describe("RAG helpers", () => {
     expect(results.every((result) => result.similarity > 0)).toBe(true);
   });
 
+  it("prefers rare question terms over common filler matches", () => {
+    const results = searchTextChunks("Tell me about the INSA experience", [
+      { content: "The website includes the landing page and the company profile." },
+      { content: "Fullstack Web Developer Intern at INSA. Worked on Sirkuni." },
+      { content: "Published projects include a laundry operations platform." },
+    ]);
+
+    expect(results[0].content).toContain("INSA");
+  });
+
   it("calculates cosine similarity for vectors", () => {
     expect(cosineSimilarity([1, 0], [1, 0])).toBe(1);
     expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);

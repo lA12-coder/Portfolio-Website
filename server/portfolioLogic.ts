@@ -94,14 +94,45 @@ export function fallbackRagAnswer(question: string, context: string) {
   const normalized = question.toLowerCase();
 
   if (normalized.includes("contact") || normalized.includes("email") || normalized.includes("phone")) {
-    return "You can reach Lidet at lidetadmassu217@outlook.com or +251-931460438. She is based in Addis Ababa, Ethiopia.";
+    return "You can reach Lidet at lidetadmassu217@outlook.com or +251-931460438. He is based in Addis Ababa, Ethiopia.";
   }
 
   if (!context.trim()) {
     return "The portfolio knowledge base has no saved content yet, so I can only answer from the published site once that content is added.";
   }
 
-  return `Based on Lidet's portfolio: ${context.slice(0, 700)}${context.length > 700 ? "..." : ""}`;
+  const stopWords = new Set(["the", "and", "for", "with", "about", "tell", "what", "are", "you", "your", "from", "that", "this", "have", "lidet", "lidets", "please", "which", "use", "uses"]);
+  const terms = normalized.split(/[^a-z0-9+#.]+/i).filter((term) => term.length > 2 && !stopWords.has(term));
+  const lines = context
+    .split(/\n+/)
+    .map((line) => line.replace(/^[-*]\s*/, "").trim())
+    .filter((line) => line && !/^-+$/.test(line) && !/^lidet admassu\b/i.test(line) && !/^email:/i.test(line) && !/^phone:/i.test(line));
+  const ranked = lines
+    .map((line, index) => ({
+      index,
+      line,
+      score: terms.reduce((sum, term) => sum + (line.toLowerCase().includes(term) ? 1 : 0), 0),
+    }))
+    .filter((item) => item.score > 0)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 5);
+
+  const selected = new Set<number>();
+  for (const item of ranked) {
+    selected.add(item.index);
+    if (item.line.endsWith(":") || item.line.length < 40) {
+      if (lines[item.index + 1]) selected.add(item.index + 1);
+      if (lines[item.index + 2]) selected.add(item.index + 2);
+    }
+  }
+
+  const answerLines = Array.from(selected).sort((left, right) => left - right).map((index) => lines[index]);
+
+  if (answerLines.length > 0) {
+    return answerLines.join(" ");
+  }
+
+  return context.slice(0, 500) + (context.length > 500 ? "..." : "");
 }
 
 export function analyzeJobDescription(jobDescription: string, profile = "") {

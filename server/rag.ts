@@ -1,11 +1,21 @@
-import { createRagChunk, getRagChunksWithEmbeddings, hasRagChunks } from './db';
+import { createHash } from 'node:crypto';
+import {
+  createRagChunk,
+  deleteStartupRagChunks,
+  getExperiences,
+  getPublicCertificates,
+  getPublicProjects,
+  getRagChunksWithEmbeddings,
+  getRagKnowledgeBase,
+  getSkills,
+} from './db';
 import { ENV } from './_core/env';
 
 export const LIDET_PROFILE_CONTEXT = `
-LIDET ADMASSU - Software Engineer & Penetration Tester
+LIDET ADMASSU - Software Engineer & Cybersecurity Practitioner
 
 Professional summary:
-Lidet is a software engineer and penetration tester based in Addis Ababa, Ethiopia. He builds full-stack web applications and ERP systems, and reviews them for security weaknesses, with a focus on web security and secure authentication.
+Lidet is a software engineer and cybersecurity practitioner based in Addis Ababa, Ethiopia. He builds full-stack web applications and ERP systems, and reviews them for security weaknesses, with a focus on web security and secure authentication.
 
 Technical skills:
 - HTML/CSS: 95%
@@ -34,10 +44,10 @@ Certifications:
 - Frontend Web Development - Coursera/Udemy
 
 Projects:
-- Beauty House: appointment management website for a beauty salon. React, TypeScript, Tailwind CSS, Django REST API.
-- Fitness Website: modern gym/fitness business website. React.js, Tailwind CSS, Next.js.
-- GeezGeeks: Ethiopian tech startup website. Next.js, Tailwind CSS, Node.js, PostgreSQL.
-- Ecommerce API: e-commerce backend API. Django, Django REST Framework, MySQL, Swagger UI.
+- AddisPay Financial Technology Website: corporate website for an Ethiopian payment service provider.
+- gMSA Guard: Active Directory security auditing and detection tool.
+- LostFound: campus lost and found matcher.
+- Fua Laundry: full-stack laundry operations platform.
 
 Contact:
 Email: lidetadmassu217@outlook.com
@@ -132,17 +142,29 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 }
 
 export function searchTextChunks(query: string, chunks: Array<{ content: string }>, limit: number = 5) {
+  const stopWords = new Set([
+    'the', 'and', 'for', 'with', 'about', 'tell', 'what', 'are', 'you', 'your',
+    'from', 'that', 'this', 'have', 'has', 'was', 'were', 'did', 'does', 'how',
+    'who', 'whom', 'his', 'her', 'him', 'she', 'me', 'my', 'our', 'any', 'can',
+    'lidet', 'lidets', 'please', 'which', 'use', 'uses', 'using',
+  ]);
   const terms = query
     .toLowerCase()
     .split(/[^a-z0-9+#.]+/i)
-    .filter((term) => term.length > 2);
+    .filter((term) => term.length > 2 && !stopWords.has(term));
+
+  const documentFrequency = (term: string) =>
+    chunks.filter((chunk) => chunk.content.toLowerCase().includes(term)).length;
 
   return chunks
     .map((chunk) => {
       const content = chunk.content.toLowerCase();
       const score = terms.reduce((sum, term) => {
         const matches = content.match(new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'));
-        return sum + (matches?.length ?? 0);
+        const count = matches?.length ?? 0;
+        if (count === 0) return sum;
+        const rarity = Math.log(1 + chunks.length / Math.max(1, documentFrequency(term)));
+        return sum + count * rarity;
       }, 0);
 
       return { ...chunk, similarity: score };
@@ -204,12 +226,21 @@ export async function searchKnowledgeBase(
  * Chunk text into smaller pieces for embedding
  */
 export function chunkText(text: string, chunkSize: number = 500): string[] {
-  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+  const matches = Array.from(text.matchAll(/[^.!?]+[.!?]+/g));
+  const sentences = matches.map((match) => match[0]);
+  const lastMatch = matches.at(-1);
+  const leftover = lastMatch
+    ? text.slice((lastMatch.index ?? 0) + lastMatch[0].length).trim()
+    : text.trim();
+  if (leftover) sentences.push(leftover);
+  if (sentences.length === 0) return [];
+
   const chunks: string[] = [];
   let currentChunk = '';
 
   for (const sentence of sentences) {
     const trimmed = sentence.trim();
+    if (!trimmed) continue;
     if ((currentChunk + trimmed).length <= chunkSize) {
       currentChunk += ' ' + trimmed;
     } else {
@@ -234,22 +265,137 @@ export function generateChunkId(index: number, timestamp: number): string {
   return `chunk_${timestamp}_${index}`;
 }
 
+async function embeddingFor(text: string) {
+  if (!ENV.huggingFaceApiKey) return null;
+
+  try {
+    return JSON.stringify(await generateEmbedding(text));
+  } catch (error) {
+    console.warn('[RAG] Saving chunk without embedding:', error);
+    return null;
+  }
+}
+
+export async function buildFallbackLabContext() {
+  const sections = [LIDET_PROFILE_CONTEXT.trim()];
+
+  try {
+    const [skillRows, experienceRows, projectRows, certificateRows] = await Promise.all([
+      getSkills(),
+      getExperiences(),
+      getPublicProjects(),
+      getPublicCertificates(),
+    ]);
+
+    if (skillRows.length > 0) {
+      sections.push(`Published skills:\n${skillRows.map((skill) => `- ${skill.name}${skill.category ? ` (${skill.category})` : ''}`).join('\n')}`);
+    }
+
+    if (experienceRows.length > 0) {
+      sections.push(`Published experience:\n${experienceRows.map((item) => `- ${item.title} at ${item.organization} (${item.startDate} - ${item.endDate}): ${item.description}`).join('\n')}`);
+    }
+
+    if (projectRows.length > 0) {
+      sections.push(`Published projects:\n${projectRows.map((project) => `- ${project.title} [${project.category}]: ${project.description}`).join('\n')}`);
+    }
+
+    if (certificateRows.length > 0) {
+      sections.push(`Published certificates:\n${certificateRows.map((certificate) => `- ${certificate.title}${certificate.issuer ? ` from ${certificate.issuer}` : ''} (${certificate.issuedDate})`).join('\n')}`);
+    }
+  } catch (error) {
+    console.warn('[RAG] Live portfolio context unavailable, using profile summary:', error);
+  }
+
+  return sections.filter(Boolean).join('\n\n');
+}
+
+export async function getLabKnowledgeChunks() {
+  const chunks = await getRagKnowledgeBase();
+  if (chunks.length > 0) return chunks;
+
+  const content = await buildFallbackLabContext();
+  return content.trim()
+    ? [{ chunkId: 'live-profile', content, embedding: null }]
+    : [];
+}
+
+function contextHash(content: string) {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+function isStartupChunk(metadata: string | null | undefined) {
+  return (metadata ?? '').includes('"source":"startup"');
+}
+
+async function seedKnowledgeBase(liveContext: string) {
+  const chunks = chunkText(liveContext, 500);
+  const timestamp = Date.now();
+  const hash = contextHash(liveContext);
+
+  for (let i = 0; i < chunks.length; i++) {
+    await createRagChunk({
+      chunkId: generateChunkId(i, timestamp),
+      content: chunks[i],
+      embedding: await embeddingFor(chunks[i]),
+      metadata: JSON.stringify({
+        type: 'resume',
+        source: 'startup',
+        chunkIndex: i,
+        totalChunks: chunks.length,
+        contentHash: hash,
+      }),
+    });
+  }
+
+  return chunks.length;
+}
+
 /**
  * Initialize knowledge base with Lidet's resume
  */
 export async function initializeKnowledgeBase() {
   try {
-    if (await hasRagChunks()) {
+    const existingChunks = await getRagKnowledgeBase();
+    const liveContext = await buildFallbackLabContext();
+    const liveHash = liveContext.trim() ? contextHash(liveContext) : '';
+    const onlyStartupChunks = existingChunks.length > 0 && existingChunks.every((chunk) => isStartupChunk(chunk.metadata));
+    const startupHash = onlyStartupChunks
+      ? existingChunks.map((chunk) => {
+          try {
+            return JSON.parse(chunk.metadata || '{}').contentHash as string | undefined;
+          } catch {
+            return undefined;
+          }
+        }).find(Boolean)
+      : undefined;
+
+    if (existingChunks.length > 0 && !onlyStartupChunks) {
       console.log('[RAG] Knowledge base already initialized');
+      return;
+    }
+
+    if (onlyStartupChunks && startupHash && startupHash === liveHash) {
+      console.log('[RAG] Knowledge base already initialized');
+      return;
+    }
+
+    if (onlyStartupChunks) {
+      const removed = await deleteStartupRagChunks();
+      console.log(`[RAG] Refreshing ${removed} startup knowledge chunks`);
+    }
+
+    if (liveContext.trim()) {
+      const chunkCount = await seedKnowledgeBase(liveContext);
+      console.log(`[RAG] Knowledge base initialized with ${chunkCount} chunks`);
       return;
     }
 
     // Lidet's resume content
     const resumeContent = `
-LIDET ADMASSU - Software Engineer & Penetration Tester
+LIDET ADMASSU - Software Engineer & Cybersecurity Practitioner
 
 PROFESSIONAL SUMMARY
-I am a software engineer and penetration tester. I build web applications and ERP systems, then review them for security weaknesses. My development work covers frontend frameworks, backend systems, and AI integration. My security work focuses on web security and secure authentication.
+I am a software engineer and cybersecurity practitioner. I build web applications and ERP systems, then review them for security weaknesses. My development work covers frontend frameworks, backend systems, and AI integration. My security work focuses on web security and secure authentication.
 
 TECHNICAL SKILLS
 Frontend Development:
@@ -311,34 +457,17 @@ CERTIFICATIONS
 
 PROJECTS
 
-Beauty House - Full-featured appointment management website
-- Technologies: React, TypeScript, Tailwind CSS, Django REST API
-- Full-featured appointment management system for beauty salon
-- Real-time booking and customer management
-- Admin dashboard for business operations
-- Responsive design for mobile and desktop
+AddisPay Financial Technology Website
+- Corporate website for an Ethiopian payment service provider
 
-Fitness Website - Modern gym and fitness business website
-- Technologies: React.js, Tailwind CSS, Next.js
-- Engaging content showcasing fitness services
-- Class schedules and trainer profiles
-- Member testimonials and success stories
-- Mobile-responsive design
+gMSA Guard
+- Active Directory security auditing and detection tool
 
-GeezGeeks - Professional website for Ethiopian tech startup
-- Technologies: Next.js, Tailwind CSS, Node.js, PostgreSQL
-- Professional brand presence for tech startup
-- Service showcase and portfolio
-- Blog section with technical articles
-- Integration with social media
+LostFound
+- Campus lost and found matcher
 
-Ecommerce API - Comprehensive e-commerce backend
-- Technologies: Django, Django REST Framework, MySQL, Swagger UI
-- Complete product management system
-- Order processing and fulfillment
-- User authentication and authorization
-- Comprehensive API documentation
-- Admin dashboard for business management
+Fua Laundry
+- Full-stack laundry operations platform
 
 ABOUT ME
 I'm passionate about building elegant solutions that solve real problems. I believe in writing clean, maintainable code and creating intuitive user experiences. I'm constantly learning new technologies and best practices to stay at the forefront of web development and AI integration.
@@ -363,12 +492,10 @@ LinkedIn: https://www.linkedin.com/in/lidtech/
       const chunkId = generateChunkId(i, timestamp);
 
       try {
-        const embedding = await generateEmbedding(chunk);
-
         await createRagChunk({
           chunkId,
           content: chunk,
-          embedding: JSON.stringify(embedding),
+          embedding: await embeddingFor(chunk),
           metadata: JSON.stringify({
             type: 'resume',
             chunkIndex: i,

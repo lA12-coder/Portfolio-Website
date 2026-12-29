@@ -33,7 +33,7 @@ export default function ResumePage() {
                 Lidet Admassu Resume
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-                Software Engineer and Penetration Tester. Download the resume or open the PDF directly.
+                Software Engineer and Cybersecurity Practitioner. Download the resume or open the PDF directly.
               </p>
               {updatedAt && (
                 <p className="mt-1 text-xs text-muted-foreground">

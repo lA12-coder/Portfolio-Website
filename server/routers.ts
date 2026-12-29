@@ -80,6 +80,7 @@ import {
   chunkText,
   generateChunkId,
   generateEmbedding,
+  getLabKnowledgeChunks,
   searchKnowledgeBase,
   searchTextChunks,
 } from "./rag";
@@ -539,7 +540,7 @@ export const appRouter = router({
         visitorId: z.string().min(1).max(128),
       }))
       .mutation(async ({ input }) => {
-        const chunks = await getRagKnowledgeBase();
+        const chunks = await getLabKnowledgeChunks();
         let retrievedChunks: Array<{ chunkId?: string; content: string; similarity?: number }> = [];
 
         if (chunks.length > 0) {
@@ -556,9 +557,13 @@ export const appRouter = router({
           if (retrievedChunks.length === 0) {
             retrievedChunks = searchTextChunks(input.question, chunks, 5);
           }
+
+          if (retrievedChunks.length === 0) {
+            retrievedChunks = chunks.slice(0, 5);
+          }
         }
 
-        const context = retrievedChunks.map((chunk) => chunk.content).join("\n\n---\n\n");
+        const context = retrievedChunks.map((chunk) => chunk.content).join("\n\n");
         let answer = fallbackRagAnswer(input.question, context);
 
         if (context.trim()) {
@@ -613,7 +618,7 @@ export const appRouter = router({
         visitorId: z.string().min(1),
       }))
       .mutation(async ({ input }) => {
-        const chunks = await getRagKnowledgeBase();
+        const chunks = await getLabKnowledgeChunks();
         const profile = chunks.map((chunk) => chunk.content).join("\n\n");
         let result = analyzeJobDescription(input.jobDescription, profile);
 

@@ -1086,6 +1086,17 @@ export async function deleteRagChunk(chunkId: string) {
   );
 }
 
+export async function deleteStartupRagChunks() {
+  const chunks = await getRagKnowledgeBase();
+  const startupChunks = chunks.filter((chunk) => (chunk.metadata ?? "").includes('"source":"startup"'));
+
+  for (const chunk of startupChunks) {
+    await deleteRagChunk(chunk.chunkId);
+  }
+
+  return startupChunks.length;
+}
+
 export async function getLatestResumeAsset() {
   return withReadFallback(
     "getLatestResumeAsset",

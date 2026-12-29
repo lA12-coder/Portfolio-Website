@@ -9,7 +9,7 @@ export default function AboutSection() {
 
         <div className="max-w-3xl space-y-6">
           <p className="text-lg text-muted-foreground leading-relaxed">
-            I'm a Software Engineer and Penetration Tester who enjoys understanding technology from both sides: building systems that solve real-world problems and testing them to uncover weaknesses before someone else does.
+            I'm a Software Engineer and Cybersecurity Practitioner who enjoys understanding technology from both sides: building systems that solve real-world problems and testing them to uncover weaknesses before someone else does.
           </p>
           <p className="text-lg text-muted-foreground leading-relaxed">
             I've worked on full-stack applications, backend REST API, ERP systems, and AI automation solutions. I enjoy taking ideas from concept to production, designing reliable systems, and solving engineering challenges that go beyond simply making things work.

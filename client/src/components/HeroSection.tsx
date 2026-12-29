@@ -10,7 +10,7 @@ const socialLinks = [
 ];
 
 const stats = [
-  { value: '4+', label: 'Years of experience' },
+  { value: '2+', label: 'Years of experience' },
   { value: '6+', label: 'Projects completed' },
   { value: '100%', label: 'Client satisfaction' },
 ];
@@ -21,7 +21,7 @@ export default function HeroSection() {
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div>
           <p className="text-4xl font-bold tracking-tight text-foreground md:text-5xl">Lidet Admassu</p>
-          <p className="mt-2 text-xl font-medium text-foreground md:text-2xl">Software Engineer & Penetration Tester</p>
+          <p className="mt-2 text-xl font-medium text-foreground md:text-2xl">Software Engineer & Cybersecurity Practitioner</p>
 
           <h1 className="mt-10 max-w-4xl text-[clamp(2.4rem,7.4vw,4.75rem)] font-bold leading-[1.15] tracking-tight">
             <span className="block">Turning What If?</span>

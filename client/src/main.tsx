@@ -60,7 +60,7 @@ const trpcClient = trpc.createClient({
         return globalThis.fetch(input, {
           ...(init ?? {}),
           credentials: "include",
-          signal: init?.signal ?? AbortSignal.timeout(8000),
+          signal: init?.signal ?? AbortSignal.timeout(30000),
         });
       },
     }),

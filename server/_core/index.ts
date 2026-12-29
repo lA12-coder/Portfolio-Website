@@ -13,6 +13,7 @@ import { registerSecurityHeaders } from "./security";
 import { registerSeoRoutes } from "./seo";
 import { registerStorageProxy } from "./storageProxy";
 import { registerPublicMediaRoutes, warmPublicMediaCache } from "../publicMedia";
+import { initializeKnowledgeBase } from "../rag";
 import { appRouter } from "../routers";
 import { ensureDbReady, pingDatabase } from "../db";
 import { sheetsFallbackEnabled } from "../sheetsStore";
@@ -96,12 +97,12 @@ async function startServer() {
     console.log(`Server running on http://localhost:${port}/`);
     if (process.env.DATABASE_URL) {
       void ensureDbReady()
-        .then(() => warmPublicMediaCache())
+        .then(() => Promise.all([warmPublicMediaCache(), initializeKnowledgeBase()]))
         .catch((error) => {
           console.warn("[Database] Warmup failed:", error);
         });
     } else {
-      void warmPublicMediaCache().catch((error) => {
+      void Promise.all([warmPublicMediaCache(), initializeKnowledgeBase()]).catch((error) => {
         console.warn("[Media] Warmup failed:", error);
       });
     }
