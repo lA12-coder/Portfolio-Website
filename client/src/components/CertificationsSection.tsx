@@ -3,7 +3,6 @@ import { ExternalLink } from 'lucide-react';
 import { assetUrl } from '@/lib/api';
 import { trpc } from '@/lib/trpc';
 import SectionHeading from '@/components/SectionHeading';
-import { practiceTracks } from '@/lib/practiceTrack';
 
 export default function CertificationsSection() {
   const { data: dbCertificates, isLoading } = trpc.portfolio.getCertificates.useQuery();
@@ -41,13 +40,6 @@ export default function CertificationsSection() {
                     {certificate.title.slice(0, 2).toUpperCase()}
                   </span>
                 )}
-              </div>
-              <div className="mb-3 flex flex-wrap gap-2">
-                {practiceTracks(certificate.title, certificate.issuer, certificate.description).map((track) => (
-                  <span key={track} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
-                    {track}
-                  </span>
-                ))}
               </div>
               <h3 className="text-xl font-semibold leading-tight text-foreground">{certificate.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">
