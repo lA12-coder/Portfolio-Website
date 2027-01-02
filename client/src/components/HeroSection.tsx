@@ -10,7 +10,7 @@ const socialLinks = [
 ];
 
 const stats = [
-  { value: '2+', label: 'Years of experience' },
+  { value: '3+', label: 'Years of experience' },
   { value: '6+', label: 'Projects completed' },
   { value: '100%', label: 'Client satisfaction' },
 ];
